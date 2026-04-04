@@ -33,11 +33,12 @@ def show_hard_constraints_inputs():
 
         with target_col:
             # Сохраняем результат каждого слайдера в словарь
-            res = st.select_slider(
+            res = st.selectbox(
                 label=param["label"],
                 options=param["options"],
-                value=None,
-                key=f"slider_{i}"
+                index=None,  # Это магическая строчка, которая убирает выбор по умолчанию
+                placeholder="Выберите значение...",  # Текст, который виден, когда ничего не выбрано
+                key=f"select_{i}"
             )
             results[param["label"]] = {"value": res}
 

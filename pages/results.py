@@ -19,14 +19,16 @@ def apply_material_screening(df: pd.DataFrame, context: dict) -> DataFrame | Non
 
     filtered_df = df.copy()
 
-    print(filtered_df.dtypes)
-
     # Проходим по категориям в контексте (economic, physics, и т.д.)
     for category, parameters in context.items():
         for param_name, bounds in parameters.items():
 
             if category in config.config.get_discrete_parameters_names():
-                pass
+                constraint_level_option = parameters.get("value")
+                print(category, constraint_level_option)
+
+                if constraint_level_option is not None:
+                    filtered_df = filtered_df[filtered_df[category] == constraint_level_option]
 
             # Проверяем наличие колонки в DataFrame
             if category in filtered_df.columns:
