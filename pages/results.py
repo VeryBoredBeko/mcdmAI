@@ -7,6 +7,9 @@ from pandas import DataFrame, Series
 
 import config.config
 
+if "filtered_df" not in st.session_state:
+    st.session_state.filtered_df = {}
+
 
 # 1. Метод фильтрации (Скрининг)
 def apply_material_screening(df: pd.DataFrame, context: dict) -> DataFrame | None | Any:
@@ -90,6 +93,11 @@ if df is not None and context is not None:
             use_container_width=True,
             column_config={"Название": st.column_config.TextColumn("Наименование материала")}
         )
+        if st.button("Нормализовать матрицу решений"):
+
+            st.session_state.filtered_df.update(result_df)
+
+            st.switch_page("pages/algorithm_engine_page.py")
     else:
         st.warning(
             "По вашим критериям не найдено ни одного совпадения. Попробуйте расширить диапазоны на главной странице.")
