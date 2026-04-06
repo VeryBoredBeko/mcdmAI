@@ -34,11 +34,16 @@ class BasePage:
                         index=None,
                         placeholder="Выберите деталь для основания (станины, платформы)",
                     )
+
+                    if more_detail_option is not None:
+                        self.df = utility.dataset_loader.load_dataset(more_detail_option)
                 elif detail_option is not None:
-                    self.df = utility.dataset_loader.load_dataset()
-                    st.dataframe(self.df)
+                    self.df = utility.dataset_loader.load_dataset(detail_option)
 
         if self.df is not None:
+
+            st.dataframe(self.df)
+
             st.title("Ввод параметров системы")
 
             # Вызываем функции и сохраняем их выхлоп в локальные переменные
