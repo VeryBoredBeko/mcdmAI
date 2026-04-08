@@ -2,7 +2,6 @@ from typing import Tuple, Any
 
 import streamlit as st
 import pandas as pd
-from numpy import ndarray, dtype
 from pandas import DataFrame, Series
 
 import config.config
@@ -27,11 +26,10 @@ def apply_material_screening(df: pd.DataFrame, context: dict) -> DataFrame | Non
         for param_name, bounds in parameters.items():
 
             if category in config.config.get_discrete_parameters_names():
-                constraint_level_option = parameters.get("value")
-                print(category, constraint_level_option)
+                constraint_level_options = parameters.get("values")
 
-                if constraint_level_option is not None:
-                    filtered_df = filtered_df[filtered_df[category] == constraint_level_option]
+                if constraint_level_options:
+                    filtered_df = filtered_df[filtered_df[category].isin(constraint_level_options)]
 
             # Проверяем наличие колонки в DataFrame
             if category in filtered_df.columns:

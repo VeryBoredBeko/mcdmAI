@@ -58,3 +58,31 @@ def calculate_topsis(df_norm, weights_dict, directions_dict):
     performance_score = s_worst / (s_best + s_worst)
 
     return performance_score
+
+
+def calculate_critic_weights(df):
+    """
+    df: DataFrame, где строки - материалы, столбцы - критерии (только числа).
+    Важно: данные должны быть предварительно нормализованы (от 0 до 1).
+    """
+    # 1. Рассчитываем стандартное отклонение (sigma) для каждого критерия
+    # Это показывает, насколько сильно различаются материалы по данному признаку
+    std_devs = df.std(axis=0)
+
+    # 2. Строим корреляционную матрицу (R)
+    # Это показывает, насколько критерии "дублируют" друг друга
+    corr_matrix = df.corr()
+
+    # 3. Считаем количество информации в каждом критерии (C)
+    # Формула: C_j = sigma_j * sum(1 - r_jk)
+    # Чем меньше критерий коррелирует с другими, тем больше уникальной информации он несет
+    c_j = []
+    for j in range(len(df.columns)):
+        sum_rel = sum(1 - corr_matrix.iloc[j, :])
+        c_j.append(std_devs.iloc[j] * sum_rel)
+
+    # 4. Нормализуем веса, чтобы их сумма была равна 1
+    weights = np.array(c_j) / sum(c_j)
+
+    # Возвращаем словарь: Название критерия -> Его вес
+    return dict(zip(df.columns, weights))

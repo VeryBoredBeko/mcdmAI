@@ -32,15 +32,17 @@ def show_hard_constraints_inputs():
         target_col = col1 if i % 2 == 0 else col2
 
         with target_col:
-            # Сохраняем результат каждого слайдера в словарь
-            res = st.selectbox(
+            # Используем multiselect вместо selectbox
+            res = st.multiselect(
                 label=param["label"],
                 options=param["options"],
-                index=None,  # Это магическая строчка, которая убирает выбор по умолчанию
-                placeholder="Выберите значение...",  # Текст, который виден, когда ничего не выбрано
+                default=None,  # Здесь за выбор по умолчанию отвечает параметр default
+                placeholder="Выберите значения...",
                 key=f"select_{i}"
             )
-            results[param["label"]] = {"value": res}
+
+            # Теперь res — это список, например: ["Значение 1", "Значение 3"]
+            results[param["label"]] = {"values": res}
 
     return results
 
