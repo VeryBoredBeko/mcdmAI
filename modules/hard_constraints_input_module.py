@@ -7,8 +7,6 @@ if "app_context" not in st.session_state:
 def show_hard_constraints_inputs():
     st.set_page_config(layout="wide")
 
-    st.title("Настройка жестких параметров")
-
     parameters = [
         {"label": "Биосовместимость",
          "options": ["Низкая", "Умеренная", "Условная", "Ограниченная", "Средняя", "Высокая"]},
@@ -21,28 +19,23 @@ def show_hard_constraints_inputs():
         {"label": "Износостойкость при реальных условиях", "options": ["Низкая", "Средняя", "Высокая"]}
     ]
 
-    # 2. Создаем колонки
-    col1, col2 = st.columns(2)
+    with st.expander("Валидация обязательных критериев (Hard Constraints)", expanded=False):
+        st.caption("Настройте критические требования. По умолчанию учитываются все доступные варианты.")
 
-    # 3. Распределяем параметры по сетке 2x4
-    results = {}  # Словарь для хранения выбранных значений
+        col1, col2 = st.columns(2)
+        results = {}
 
-    for i, param in enumerate(parameters):
-        # Выбираем колонку: левая для четных индексов, правая для нечетных
-        target_col = col1 if i % 2 == 0 else col2
-
-        with target_col:
-            # Используем multiselect вместо selectbox
-            res = st.multiselect(
-                label=param["label"],
-                options=param["options"],
-                default=None,  # Здесь за выбор по умолчанию отвечает параметр default
-                placeholder="Выберите значения...",
-                key=f"select_{i}"
-            )
-
-            # Теперь res — это список, например: ["Значение 1", "Значение 3"]
-            results[param["label"]] = {"values": res}
+        for i, param in enumerate(parameters):
+            target_col = col1 if i % 2 == 0 else col2
+            with target_col:
+                res = st.multiselect(
+                    label=param["label"],
+                    options=param["options"],
+                    default=None,
+                    placeholder="Все варианты...",
+                    key=f"select_{i}"
+                )
+                results[param["label"]] = {"values": res}
 
     return results
 
@@ -70,7 +63,7 @@ def show_hard_numeric_constraints():
 
     results = {}
 
-    with st.expander("Настройка диапазонов механических свойств", expanded=True):
+    with st.expander("Настройка диапазонов механических свойств", expanded=False):
         # Создаем основную сетку из 2 колонок
         main_col1, main_col2 = st.columns(2)
 
@@ -104,7 +97,7 @@ def show_physics_chemical_constraints():
 
     results = {}
 
-    with st.expander("Настройка диапазонов физико-химические свойства", expanded=True):
+    with st.expander("Настройка диапазонов физико-химические свойства", expanded=False):
         # Создаем основную сетку из 2 колонок
         main_col1, main_col2 = st.columns(2)
 
@@ -135,7 +128,7 @@ def show_economic_constraints():
     params = ["Стоимость, тг/кг"]
     results = {}  # Локальный словарь для сбора данных этой функции
 
-    with st.expander("Настройка диапазонов экономических свойств", expanded=True):
+    with st.expander("Настройка диапазонов экономических свойств", expanded=False):
         main_col1, main_col2 = st.columns(2)
 
         for i, name in enumerate(params):
@@ -152,4 +145,4 @@ def show_economic_constraints():
                     "max": st.session_state.get(f"{prefix}_max")
                 }
 
-    return results  # Возвращаем собранные данные
+    return results

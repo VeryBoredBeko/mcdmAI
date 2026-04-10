@@ -1,6 +1,3 @@
-import streamlit as st
-import pandas as pd
-
 import utility.dataset_loader
 from modules.hard_constraints_input_module import *
 
@@ -10,6 +7,14 @@ class BasePage:
         self.df = None
 
     def render_base_page(self):
+
+        st.header("Конфигуратор узлов")
+
+        st.info("""
+            **Инструкция:** Выбор типа конструкции определяет набор доступных параметров, 
+            материалов и расчетных коэффициентов в последующих разделах системы.
+        """)
+
         option = st.selectbox(
             "Тип конструкции",
             ("Несущая (опорная) конструкция", "Манипулятор", "Приводная система"),
@@ -20,7 +25,7 @@ class BasePage:
         if option is not None:
             if option == "Несущая (опорная) конструкция":
                 detail_option = st.selectbox(
-                    "тип конструкции-детали",
+                    f"Спецификация компонента: {option}",
                     ("Корпус", "Основание (станина, платформа)"),
                     index=None,
                     placeholder="Выберите деталь несущей (опорной) конструкции",
@@ -42,9 +47,17 @@ class BasePage:
 
         if self.df is not None:
 
+            st.divider()
+
+            st.subheader("Реестр конструкционных материалов")
+            st.caption(
+                f"Найдено позиций: {len(self.df)}. Материалы отфильтрованы согласно выбранному исполнению: {detail_option}.")
+
             st.dataframe(self.df)
 
-            st.title("Ввод параметров системы")
+            st.divider()
+
+            st.header("Конфигурация эксплуатационных ограничений")
 
             # Вызываем функции и сохраняем их выхлоп в локальные переменные
             data_non_negotiable = show_hard_constraints_inputs()
@@ -53,7 +66,7 @@ class BasePage:
             data_economical = show_economic_constraints()
 
             # Кнопка перехода
-            if st.button("Пройти этап скрининга"):
+            if st.button("Выполнить технический скрининг конфигурации", type="primary"):
 
                 # Объединяем всё в общий контекст Session State
                 st.session_state.app_context.update(data_non_negotiable)
