@@ -86,3 +86,37 @@ def calculate_critic_weights(df):
 
     # Возвращаем словарь: Название критерия -> Его вес
     return dict(zip(df.columns, weights))
+
+
+# --- Функция расчета TOPSIS ---
+def run_topsis(df_norm, weights_dict, directions_dict):
+    # Превращаем веса в Series для удобного матричного умножения
+    weights = pd.Series(weights_dict)
+
+    # 1. Построение взвешенной нормализованной матрицы
+    v_matrix = df_norm * weights
+
+    # 2. Определение идеального (V+) и анти-идеального (V-) решений
+    ideal_best = []
+    ideal_worst = []
+
+    for col in df_norm.columns:
+        if directions_dict[col] == 'max':
+            ideal_best.append(v_matrix[col].max())
+            ideal_worst.append(v_matrix[col].min())
+        else:
+            # Для критериев типа 'min' (например, вес или цена)
+            ideal_best.append(v_matrix[col].min())
+            ideal_worst.append(v_matrix[col].max())
+
+    ideal_best = np.array(ideal_best)
+    ideal_worst = np.array(ideal_worst)
+
+    # 3. Расчет расстояний (Евклидова метрика)
+    s_best = np.linalg.norm(v_matrix.values - ideal_best, axis=1)
+    s_worst = np.linalg.norm(v_matrix.values - ideal_worst, axis=1)
+
+    # 4. Расчет относительной близости к идеалу (Score)
+    performance_score = s_worst / (s_best + s_worst)
+
+    return performance_score
