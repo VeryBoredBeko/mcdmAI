@@ -2,3 +2,11 @@ static
 /static
 
 .idea
+
+# Виртуальные окружения
+venv/
+.venv/
+env/
+ENV/
+bin/
+lib/

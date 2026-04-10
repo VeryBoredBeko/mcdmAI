@@ -1,19 +1,21 @@
 import streamlit as st
 import pandas as pd
-# Импортируем функцию из нашего файла логики
 from intellectual.model_v0 import get_semantic_weights
 
 
 def render_nlp():
     st.set_page_config(page_title="Semantic Material Selector", layout="wide")
 
-    st.title("Семантический анализ критериев выбора материалов")
-    st.write("Введите описание требований к материалу, чтобы определить веса критериев.")
+    st.divider()
 
-    # Поле ввода
+    st.header("Material Intelligence System: Intelligent Weighting Engine")
+    st.info("Система адаптивного формирования вектора приоритетов на основе инженерных спецификаций.")
+
+    # Секция ввода данных
     user_input = st.text_area(
-        "Описание задачи (например, 'Нужен дешевый и очень прочный сплав'):",
-        height=150
+        "Спецификация эксплуатационных требований (например, 'Высокая удельная прочность при минимальных затратах'):",
+        height=150,
+        placeholder="Пример: Требуется материал с высокой циклической долговечностью для работы в вакууме..."
     )
 
     if st.button("Рассчитать веса"):
