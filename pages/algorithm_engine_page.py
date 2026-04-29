@@ -2,8 +2,10 @@ import streamlit as st
 import pandas as pd
 import numpy as np
 
+import intellectual.sample6
 import modules.nlp_criteria_weights_assigner
-from modules import manual_criteria_weights_assigner, nlp_criteria_weights_assigner
+from modules import manual_criteria_weights_assigner, nlp_criteria_weights_assigner, spaCy_based_nlp_weights_assigner
+from intellectual import sample6
 import utility.math
 
 # --- Основной интерфейс Streamlit ---
@@ -40,7 +42,7 @@ if not df.empty:
         if option_map[selection] == "Ручная конфигурация":
             modules.manual_criteria_weights_assigner.render_manual_assigner(numeric_cols, df)
         elif option_map[selection] == "Синтез на основе спецификации":
-            modules.nlp_criteria_weights_assigner.render_nlp()
+            intellectual.sample6.render_module()
         elif option_map[selection] == "Regression":
             pass
 
