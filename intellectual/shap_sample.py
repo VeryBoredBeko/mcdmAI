@@ -7,60 +7,73 @@ from sklearn.impute import SimpleImputer
 from pathlib import Path
 import streamlit as st
 
+
 CURRENT_DIR = Path(__file__).parent
 
 
-def explain_model_with_shap(model_path, encoder_path, X_data):
+def explain_model_with_shap(model_path, encoder_path, X_data, target_class):
     """
-    Загружает модель и визуализирует вклад признаков через SHAP.
+    Загружает модель и возвращает SHAP значения для конкретного класса.
     """
     try:
         # 1. Загрузка артефактов
         model = joblib.load(model_path)
         le = joblib.load(encoder_path)
-        print(f"--- Модель загружена. Классы: {list(le.classes_)} ---")
+        classes = list(le.classes_)
+        print(f"--- Модель загружена. Доступные классы: {classes} ---")
+
+        # Находим индекс выбранного класса
+        if target_class not in classes:
+            print(f"Ошибка: Класс '{target_class}' не найден в модели.")
+            return None
+
+        class_index = classes.index(target_class)
+
     except FileNotFoundError as e:
         print(f"Ошибка: Файл не найден - {e}")
         return None
 
     # 2. Инициализация Explainer
-    # Используем check_additivity=False, если возникнут проблемы с точностью округления float в лесу
     explainer = shap.TreeExplainer(model)
 
     # 3. Расчет SHAP значений
-    # Для RandomForest это обычно список массивов (по одному на каждый класс)
+    # shap_values будет списком матриц [матрица_класса_0, матрица_класса_1, ...]
     shap_values = explainer.shap_values(X_data)
 
-    #
-    # # 4. Визуализация
-    # plt.figure(figsize=(12, 8))
-    #
-    # # Заголовок нужно добавлять через plt, но shap может перехватывать отрисовку
-    # print("Генерация Summary Plot...")
-    #
-    # # Вариант А: Общая важность признаков (Bar plot для всех классов)
-    # # Позволяет увидеть, какие параметры материала важнее всего в целом
-    # shap.summary_plot(shap_values, X_data, plot_type="bar", show=False)
-    # plt.title("Общая важность физико-механических признаков (SHAP)")
-    # plt.show()
-    #
-    # # Вариант Б: Детальный разбор для конкретного класса (например, 'Корпус')
-    # # Раскомментируйте, если хотите увидеть распределение (Beeswarm plot) для одного класса
-    # class_idx = 0  # индекс класса из le.classes_
-    # # Instead of indexing manually, let SHAP handle the slicing
-    # shap.summary_plot(shap_values[:, :, class_idx], X_data)
-    #
-    # # This will show a bar chart where each bar is split into 3 colors (one per class)
-    # shap.summary_plot(shap_values, X_data, class_names=le.classes_)
-    #
-    # shap.summary_plot(
-    #     shap_values,
-    #     X_data,
-    #     class_names=le.classes_,  # This adds the legend with your 3 names
-    #     plot_type="bar"  # Multi-class requires bar type for the legend to work well
-    # )
+    # 4. Извлекаем данные только для нужного класса
+    # Для новых версий SHAP: массив имеет размерность (классы, объекты, признаки)
+    if isinstance(shap_values, list):
+        # Старый формат (список матриц)
+        target_shap_values = shap_values[class_index]
+    elif len(shap_values.shape) == 3:
+        # Новый формат (3D массив: [классы, строки, колонки])
+        target_shap_values = shap_values[class_index, :, :]
+    else:
+        # Бинарная классификация или регрессия (2D массив)
+        target_shap_values = shap_values
 
-    return shap_values, explainer
+    return target_shap_values, explainer
+
+
+def translate_criteria(weights_dict):
+    """
+    Костыльный маппинг: ключи в точности как в твоем датасете -> English.
+    """
+    mapping = {
+        "Прочность, МПа": "Tensile Strength, MPa",
+        "Юнга, ГМодуль Па": "Young's Modulus, GPa",  # Оставил твое написание Юнга, ГМодуль Па
+        "Предел усталости, МПа": "Fatigue Limit, MPa",
+        "Пластичность, %": "Ductility, %",
+        "Коэффициент Пуассона": "Poisson's Ratio",
+        "Ударная вязкость, Дж/см?": "Impact Toughness, J/cm²",  # С вопросительным знаком, как в запросе
+        "Плотность г/см?": "Density, g/cm³",  # С вопросительным знаком
+        "Термостойкость,°C": "Thermal Resistance, °C",
+        "Теплопроводность, Вт/(м·К)": "Thermal Conductivity, W/(m·K)"
+    }
+
+    # Создаем новый словарь с английскими ключами
+    # .get(k, k) подстрахует: если ключ не найден, оставит русский оригинал
+    return {mapping.get(k, k): v for k, v in weights_dict.items()}
 
 
 def prepare_data(file_path):
@@ -83,94 +96,58 @@ def prepare_data(file_path):
 # --- Основной блок запуска ---
 def render():
     DATA_PATH = CURRENT_DIR.parent / "static" / "non_correlated_dataset.csv"
-    # DATA_PATH = "../static/non_correlated_dataset.csv"
     MODEL_PATH = CURRENT_DIR.parent / "intellectual" / 'rf_model_materials.pkl'
     ENCODER_PATH = CURRENT_DIR.parent / "intellectual" / 'label_encoder.pkl'
 
     # 1. Подготовка данных
     X_final = prepare_data(DATA_PATH)
 
-    # import seaborn as sns
-    # import matplotlib.pyplot as plt
-    #
-    # # 1. Calculate the Pearson correlation matrix
-    # corr_matrix = X_final.corr()
-    #
-    # # 2. Plotting the Heatmap
-    # plt.figure(figsize=(12, 10))
-    # sns.heatmap(corr_matrix, annot=True, cmap='coolwarm', fmt=".2f", linewidths=0.5)
-    # plt.title("Correlation Matrix of Material Properties")
-    # plt.show()
-    #
-    # # 1. Identify and drop
-    # upper = X_final.corr().where(np.triu(np.ones(X_final.corr().shape), k=1).astype(bool))
-    # to_drop = [column for column in upper.columns if any(upper[column].abs() > 0.9)]
-    # X_data_filtered = X_final.drop(columns=to_drop)
-    #
-    # # 2. Calculate new correlation matrix
-    # filtered_corr = X_data_filtered.corr()
-    #
-    # # 3. Plot the second heatmap
-    # plt.figure(figsize=(10, 8))
-    # sns.heatmap(filtered_corr, annot=True, cmap='coolwarm', fmt=".2f", linewidths=0.5)
-    # plt.title("Filtered Correlation Matrix (Features > 0.9 Removed)")
-    # plt.show()
-    #
-    # print(f"Removed columns: {to_drop}")
+    st.subheader("Historical Data-Driven Weights for TOPSIS")
 
-    # 2. Объяснение модели
-    shap_vals, explr = explain_model_with_shap(MODEL_PATH, ENCODER_PATH, X_final)
+    st.write("#### Criteria Importance Based on Historical Patterns")
 
-    # 1. Вызываем вашу функцию
-    shap_vals, explr = explain_model_with_shap(MODEL_PATH, ENCODER_PATH, X_final)
+    selected_class = st.selectbox("Select Material Class", joblib.load(ENCODER_PATH).classes_)
+    shap_vals, explr = explain_model_with_shap(MODEL_PATH, ENCODER_PATH, X_final, selected_class)
 
     if shap_vals is not None:
-        st.subheader("Анализ принятия решения моделью")
 
-        # Создаем вкладки для чистоты интерфейса
-        tab_graph, tab_data = st.tabs(["Визуализация", "Числовые веса"])
-
-        with tab_graph:
-            st.write("#### Влияние признаков на классы")
-            # Создаем фигуру matplotlib для Streamlit
-            fig = plt.figure(figsize=(10, 6))
-
-            # Отрисовываем summary_plot
-            # Если это RandomForest, shap_vals — список.
-            # Передаем его целиком, чтобы увидеть распределение по всем материалам
-            shap.summary_plot(shap_vals, X_final, plot_type="bar", show=False)
-
-            st.pyplot(fig, clear_figure=True)
-
-        with tab_data:
-            st.write("#### Таблица значимости критериев")
-
-            try:
-                # 1. Извлекаем значения и приводим к одномерному вектору
-                if isinstance(shap_vals, list):
-                    # Если это список (многоклассовая модель), берем среднее по всем классам
-                    # .flatten() или .mean(axis=0).reshape(-1) гарантирует 1D массив
-                    vals = np.mean([np.abs(sv).mean(axis=0) for sv in shap_vals], axis=0)
+        try:
+            # 1. Извлекаем значения для выбранного класса и усредняем их
+            if isinstance(shap_vals, list):
+                # Старый формат: список матриц
+                vals = np.abs(shap_vals[0]).mean(axis=0)
+            else:
+                # Проверяем: если колонок 3, а нам нужно 9 — значит усредняем по горизонтали (axis=1)
+                if shap_vals.shape[1] != 9:
+                    vals = np.abs(shap_vals).mean(axis=1)
                 else:
-                    # Для бинарной классификации или регрессии
                     vals = np.abs(shap_vals).mean(axis=0)
 
-                # 2. Убеждаемся, что vals — это плоский список чисел
-                vals = np.array(vals).flatten()
+            # 2. Гарантируем плоский вектор (всегда 9 значений для выбранного класса)
+            vals = np.array(vals).flatten()
 
-                # 3. Создаем DataFrame
-                importance_df = pd.DataFrame({
-                    "Критерий выбора": X_final.columns.tolist(),
-                    "Среднее влияние (SHAP)": vals
-                }).sort_values(by="Среднее влияние (SHAP)", ascending=False)
+            if vals.sum() != 0:
+                vals = vals / vals.sum()
 
-                # 4. Отображение
-                st.dataframe(
-                    importance_df.style.background_gradient(cmap='YlGnBu'),
-                    use_container_width=True
-                )
+            # 3. Подготовка данных и перевод
+            # Создаем временный словарь для перевода (Критерий -> Вес)
+            raw_weights = dict(zip(X_final.columns.tolist(), vals))
+            translated_weights = translate_criteria(raw_weights)
 
-            except Exception as e:
-                st.error(f"Не удалось подготовить таблицу данных: {e}")
-                # Технический вывод для отладки, если снова упадет
-                # st.write(f"Форма данных: {np.shape(vals)}")
+            # Создаем DataFrame на основе переведенных данных
+            importance_df = pd.DataFrame({
+                "Selection Criterion": list(translated_weights.keys()),
+                "TOPSIS Weight": list(translated_weights.values())
+            }).sort_values(by="TOPSIS Weight", ascending=False)
+
+            # 4. Отображение
+            st.subheader("Data-Driven TOPSIS Weights from Historical Patterns")
+            st.write("#### Historical Feature Importance Table")
+
+            st.dataframe(
+                importance_df.style.format({"TOPSIS Weight": "{:.1%}"}).background_gradient(cmap='YlGnBu'),
+                use_container_width=True
+            )
+
+        except Exception as e:
+            st.error(f"Не удалось подготовить таблицу данных: {e}")

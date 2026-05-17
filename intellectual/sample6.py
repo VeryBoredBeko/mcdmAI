@@ -72,10 +72,81 @@ anchors = {
 #     return {k: v / total for k, v in scores.items()}
 
 
+# def extract_intelligent_weights(text):
+#     doc = nlp(text.lower())
+#
+#     # Base importance to ensure no weight is absolute zero unless negated
+#     scores = {k: 0.00 for k in anchors.keys()}
+#
+#     intensifiers = {
+#         "extremely": 2.0, "highly": 1.5, "very": 1.3,
+#         "slightly": 0.7, "less": 0.5, "not": 0.0
+#     }
+#
+#     if not text.strip():
+#         return {k: 1.0 / len(anchors) for k in anchors.keys()}
+#
+#     # PRE-COMPUTE Anchor Vectors: Calling .vector once is much faster than
+#     # repeated .similarity calls which re-processes the doc each time.
+#     anchor_vectors = {k: anchor.vector for k, anchor in anchors.items()}
+#
+#     for token in doc:
+#         # Ignore stop words and punctuation to save time
+#         if token.is_stop or token.is_punct or not token.has_vector:
+#             continue
+#
+#         for criterion, a_vec in anchor_vectors.items():
+#             # Manual cosine similarity is faster for batch processing
+#             # sim = np.dot(token.vector, a_vec) / (np.linalg.norm(token.vector) * np.linalg.norm(a_vec))
+#             sim = token.similarity(anchors[criterion])
+#
+#             if sim > 0.73:  # Adjusted threshold for 'md' model
+#                 weight = sim
+#
+#                 # Check neighbors for intensifiers
+#                 for child in token.children:
+#                     if child.text in intensifiers:
+#                         weight *= intensifiers[child.text]
+#
+#                 # Contextual Negation check
+#                 if any(t.dep_ == "neg" for t in token.ancestors):
+#                     weight = 0.01
+#
+#                 # Take the maximum influence found in the text for this criterion
+#                 scores[criterion] = max(scores[criterion], weight)
+#
+#     # Normalization for TOPSIS
+#     total = sum(scores.values())
+#     return {k: v / total for k, v in scores.items()}
+
+
 def extract_intelligent_weights(text):
+    # Локально определяем обновленную структуру анкоров (списки вместо длинных строк)
+    # Это гарантирует, что сигнатура функции и её вызов снаружи останутся прежними.
+    anchors_upgraded = {
+        "Прочность, МПа": [nlp("strength"), nlp("resistance"), nlp("load limit"), nlp("mechanical resistance")],
+        "Юнга, ГМодуль Па": [nlp("stiffness"), nlp("elastic modulus"), nlp("youngs"), nlp("rigid"),
+                             nlp("deformation resistance")],
+        "Предел усталости, МПа": [nlp("fatigue limit"), nlp("endurance"), nlp("cyclic loading"),
+                                  nlp("failure durability")],
+        "Пластичность, %": [nlp("ductility"), nlp("elongation"), nlp("plastic deformation"), nlp("flexibility"),
+                            nlp("soft")],
+        "Коэффициент Пуассона": [nlp("poisson ratio"), nlp("lateral strain"), nlp("transverse deformation"),
+                                 nlp("elasticity")],
+        "Ударная вязкость, Дж/см?": [nlp("impact toughness"), nlp("energy absorption"), nlp("fracture resistance"),
+                                     nlp("shock")],
+        "Плотность г/см?": [nlp("density"), nlp("mass"), nlp("weight"), nlp("volume"), nlp("gravity"),
+                            nlp("lightweight"), nlp("heavy")],
+        "Термостойкость,°C": [nlp("heat resistance"), nlp("thermal stability"), nlp("temperature limit"),
+                              nlp("melting")],
+        "Теплопроводность, Вт/(м·К)": [nlp("thermal conductivity"), nlp("heat transfer"), nlp("cooling"),
+                                       nlp("insulation"), nlp("energy")]
+    }
+
     doc = nlp(text.lower())
-    # Base importance to ensure no weight is absolute zero unless negated
-    scores = {k: 0.00 for k in anchors.keys()}
+
+    # Базовая инициализация весов
+    scores = {k: 0.00 for k in anchors_upgraded.keys()}
 
     intensifiers = {
         "extremely": 2.0, "highly": 1.5, "very": 1.3,
@@ -83,39 +154,50 @@ def extract_intelligent_weights(text):
     }
 
     if not text.strip():
-        return {k: 1.0 / len(anchors) for k in anchors.keys()}
+        return {k: 1.0 / len(anchors_upgraded) for k in anchors_upgraded.keys()}
 
-    # PRE-COMPUTE Anchor Vectors: Calling .vector once is much faster than
-    # repeated .similarity calls which re-processes the doc each time.
-    anchor_vectors = {k: anchor.vector for k, anchor in anchors.items()}
+    # Очищаем текст от стоп-слов и пунктуации для ускорения прохода
+    valid_tokens = [t for t in doc if not t.is_stop and not t.is_punct and t.has_vector]
 
-    for token in doc:
-        # Ignore stop words and punctuation to save time
-        if token.is_stop or token.is_punct or not token.has_vector:
-            continue
+    # Главный цикл: считаем веса для каждого критерия
+    for criterion, anchor_list in anchors_upgraded.items():
+        max_criterion_weight = 0.00
 
-        for criterion, a_vec in anchor_vectors.items():
-            # Manual cosine similarity is faster for batch processing
-            # sim = np.dot(token.vector, a_vec) / (np.linalg.norm(token.vector) * np.linalg.norm(a_vec))
-            sim = token.similarity(anchors[criterion])
+        for token in valid_tokens:
+            # Вычисляем MaxSim (максимальное сходство токена со списком ключевых слов критерия)
+            max_sim = 0.0
+            for anchor in anchor_list:
+                sim = token.similarity(anchor)
+                if sim > max_sim:
+                    max_sim = sim
 
-            if sim > 0.5:  # Adjusted threshold for 'md' model
-                weight = sim
+            # Проверка порога для модели 'md' (0.70 — оптимально для точечных токенов)
+            if max_sim > 0.8:
+                weight = max_sim ** 3
 
-                # Check neighbors for intensifiers
+                # Контекст: проверяем модификаторы-усилители
                 for child in token.children:
                     if child.text in intensifiers:
                         weight *= intensifiers[child.text]
 
-                # Contextual Negation check
+                # Контекст: проверка на отрицание (предки в дереве зависимостей)
                 if any(t.dep_ == "neg" for t in token.ancestors):
                     weight = 0.01
 
-                # Take the maximum influence found in the text for this criterion
-                scores[criterion] = max(scores[criterion], weight)
+                # # Находим самый сильный триггер в тексте для текущего критерия
+                # if weight > max_criterion_weight:
+                #     max_criterion_weight += weight
 
-    # Normalization for TOPSIS
+                # Просто плюсуем КАЖДЫЙ найденный триггер в общую сумму критерия
+                max_criterion_weight += weight
+
+        scores[criterion] = max_criterion_weight
+
+    # Нормализация выходных данных для TOPSIS
     total = sum(scores.values())
+    if total == 0:
+        return {k: 1.0 / len(anchors_upgraded) for k in anchors_upgraded.keys()}
+
     return {k: v / total for k, v in scores.items()}
 
 
@@ -138,6 +220,30 @@ def translate_criteria(weights_dict):
     # Создаем новый словарь с английскими ключами
     # .get(k, k) подстрахует: если ключ не найден, оставит русский оригинал
     return {mapping.get(k, k): v for k, v in weights_dict.items()}
+
+
+def compute_hybrid_weights(shap_dict, nlp_dict):
+    # 1. Получаем общий список критериев
+    all_criteria = list(shap_dict.keys())
+
+    # 2. Выполняем мультипликативный синтез
+    # Мы умножаем историческую базу на веса из запроса
+    hybrid_weights = {
+        c: shap_dict.get(c, 0.0) * nlp_dict.get(c, 0.0)
+        for c in all_criteria
+    }
+
+    # 3. Нормализация (сумма должна быть 1)
+    total_val = sum(hybrid_weights.values())
+
+    if total_val > 0:
+        final_weights = {k: v / total_val for k, v in hybrid_weights.items()}
+    else:
+        # Если пересечений нет (произведение 0),
+        # возвращаем SHAP как наиболее стабильный источник
+        final_weights = shap_dict
+
+    return final_weights
 
 
 def render_module():
@@ -171,9 +277,8 @@ def render_module():
             st.write("### Calculated Weights")
             st.dataframe(pd.DataFrame(final_weights.items(), columns=['Criteria', 'Weight']))
 
-        # with col2:
-        #     st.write("### Priority Chart")
-        #     st.bar_chart(pd.Series(final_weights))
+        with col2:
+            intellectual.shap_sample.render()
 
         # Reverse-engineering explanation
         st.markdown("---")
@@ -181,5 +286,3 @@ def render_module():
         for crit, val in final_weights.items():
             if val > 0.3:
                 st.success(f"High focus on **{crit}** detected.")
-
-        intellectual.shap_sample.render()
