@@ -149,5 +149,7 @@ def render():
                 use_container_width=True
             )
 
+            return translated_weights
+
         except Exception as e:
             st.error(f"Не удалось подготовить таблицу данных: {e}")

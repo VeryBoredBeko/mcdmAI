@@ -1,14 +1,10 @@
-import streamlit as st
 import pandas as pd
-import numpy as np
+import streamlit as st
 
 import intellectual.sample6
 import modules.nlp_criteria_weights_assigner
-from modules import manual_criteria_weights_assigner, nlp_criteria_weights_assigner, spaCy_based_nlp_weights_assigner
-from intellectual import sample6
-import utility.math
+from modules import manual_criteria_weights_assigner
 
-# --- Основной интерфейс Streamlit ---
 df = pd.DataFrame(st.session_state.get("filtered_df"))
 
 st.header("Конфигурация модели принятия решений")
@@ -28,7 +24,6 @@ if not df.empty:
     option_map = {
         0: "Ручная конфигурация",
         1: "Синтез на основе спецификации",
-        2: "Эмпирическая калибровка",
     }
 
     selection = st.segmented_control(
@@ -42,9 +37,7 @@ if not df.empty:
         if option_map[selection] == "Ручная конфигурация":
             modules.manual_criteria_weights_assigner.render_manual_assigner(numeric_cols, df)
         elif option_map[selection] == "Синтез на основе спецификации":
-            intellectual.sample6.render_module()
-        elif option_map[selection] == "Regression":
-            pass
+            intellectual.sample6.render_module(df)
 
 else:
     st.error("Датасет не найден. Вернитесь на шаг загрузки.")

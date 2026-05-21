@@ -4,6 +4,10 @@ import streamlit as st
 
 import intellectual.shap_sample
 
+import numpy as np
+
+from utility.math import run_topsis
+
 
 @st.cache_resource
 def load_nlp():
@@ -246,7 +250,60 @@ def compute_hybrid_weights(shap_dict, nlp_dict):
     return final_weights
 
 
-def render_module():
+def merge_nlp_and_shap_weights(nlp_dict: dict, shap_dict: dict, method: str = "linear", alpha: float = 0.6) -> dict:
+    """
+    Объединяет словари весов NLP и SHAP одинаковой структуры.
+
+    :param nlp_dict: Словарь {Критерий: Вес} из NLP-анализа ТЗ
+    :param shap_dict: Словарь {Критерий: Вес} из SHAP-анализа моделей
+    :param method: "linear" (фиксированный альфа) или "entropy" (динамический альфа)
+    :param alpha: Вес для NLP (0.0 - 1.0) в линейном режиме
+    :return: Словарь нормализованных объединенных весов для TOPSIS
+    """
+    # Собираем все уникальные ключи (критерии)
+    all_criteria = list(set(nlp_dict.keys()).union(set(shap_dict.keys())))
+    n_criteria = len(all_criteria)
+
+    # Формируем синхронизированные массивы весов
+    w_nlp = np.array([nlp_dict.get(k, 0.0) for k in all_criteria])
+    w_shap = np.array([shap_dict.get(k, 0.0) for k in all_criteria])
+
+    # Базовая нормализация входящих данных (на всякий случай)
+    if w_nlp.sum() > 0: w_nlp /= w_nlp.sum()
+    if w_shap.sum() > 0: w_shap /= w_shap.sum()
+
+    # Переключение стратегий
+    if method == "entropy":
+        # Добавляем эпсилон, чтобы избежать log2(0)
+        eps = 1e-9
+        p = w_nlp + eps
+        p /= p.sum()
+
+        # Считаем нормализованную энтропию Шеннона
+        entropy = -np.sum(p * np.log2(p))
+        max_entropy = np.log2(n_criteria)
+        h_norm = entropy / max_entropy if max_entropy > 0 else 1.0
+
+        # Динамический альфа: низкая энтропия (четкое ТЗ) -> высокое доверие к NLP
+        calculated_alpha = 1.0 - h_norm
+        # Ограничиваем коридор (оставляем SHAP минимум 15% влияния для стабильности)
+        alpha = np.clip(calculated_alpha, 0.0, 0.85)
+
+    # Линейная комбинация весов
+    w_combined = alpha * w_nlp + (1.0 - alpha) * w_shap
+
+    # Финальная нормализация вектора для TOPSIS (сумма жестко = 1.0)
+    total = w_combined.sum()
+    if total > 0:
+        w_combined /= total
+    else:
+        w_combined = np.ones(n_criteria) / n_criteria
+
+    # Возвращаем готовый словарь
+    return {all_criteria[i]: float(w_combined[i]) for i in range(n_criteria)}
+
+
+def render_module(df):
     # 1. System capability notification
     st.info(
         "Technical Note: The semantic processing engine currently supports English-language engineering "
@@ -278,11 +335,115 @@ def render_module():
             st.dataframe(pd.DataFrame(final_weights.items(), columns=['Criteria', 'Weight']))
 
         with col2:
-            intellectual.shap_sample.render()
+            shap_weights = intellectual.shap_sample.render()
 
         # Reverse-engineering explanation
+        # st.markdown("---")
+        # st.write("**How the AI interpreted your prompt:**")
+        # for crit, val in final_weights.items():
+        #     if val > 0.3:
+        #         st.success(f"High focus on **{crit}** detected.")
+
+        # --- Вызов метода объединения ---
+        # Убедитесь, что переменные nlp_weights (ваши final_weights из NLP),
+        # shap_weights, method_key и alpha_val определены выше по коду.
+        integrated_weights = merge_nlp_and_shap_weights(
+            nlp_dict=final_weights,
+            shap_dict=shap_weights,
+            method="entropy"
+        )
+
+        # # Reverse-engineering explanation
         st.markdown("---")
-        st.write("**How the AI interpreted your prompt:**")
-        for crit, val in final_weights.items():
-            if val > 0.3:
-                st.success(f"High focus on **{crit}** detected.")
+        st.write("### How the AI Interpreted and Combined Your Requirements")
+
+        # Сортируем веса по убыванию, чтобы пользователь сразу видел доминирующие критерии
+        sorted_combined = sorted(integrated_weights.items(), key=lambda x: x[1], reverse=True)
+
+        for crit, val in sorted_combined:
+            # 1. Выделяем абсолютных лидеров финального взвешивания (критерии с весом > 18%)
+            if val >= 0.18:
+                st.success(f"**High System Priority:** **{crit}** is a dominant factor (Weight: {val:.1%}).")
+
+            # 2. Выделяем важные параметры второго эшелона (от 10% до 18%)
+            elif 0.10 <= val < 0.18:
+                st.info(f"**Balanced Factor:** **{crit}** has a stable, moderate influence (Weight: {val:.1%}).")
+
+            # 3. Подсвечиваем критерии, которые система полностью отсекла (0%)
+            elif val == 0.0:
+                st.markdown(f"*~~{crit}~~ has been completely excluded from ranking.*")
+
+        # --- Дополнительный инсайт для диссертации (пояснение работы интегратора) ---
+        st.caption(
+            "The system balances your raw text requirements with historical machine learning models (SHAP) to ensure "
+            "realistic material selection.")
+
+        # Исходный список колонок на русском
+        in_scope_columns = [
+            "Прочность, МПа", "Юнга, ГМодуль Па", "Предел усталости, МПа",
+            "Пластичность, %", "Коэффициент Пуассона", "Ударная вязкость, Дж/см?",
+            "Плотность г/см?", "Термостойкость,°C", "Теплопроводность, Вт/(м·К)"
+        ]
+
+        # Название вашей текстовой колонки с марками материалов
+        label_column = "Марки"
+
+        # 1. Отбираем доступные физические параметры + гарантированно сохраняем колонку с Марками
+        available_ru_cols = [col for col in in_scope_columns if col in df.columns]
+        all_needed_cols = [label_column] + available_ru_cols if label_column in df.columns else available_ru_cols
+
+        # Срезаем датафрейм, сохраняя и текстовые, и числовые данные
+        df_filtered = df[all_needed_cols].copy()
+
+        # 2. Для нормализации и TOPSIS берем ТОЛЬКО числовые колонки (без Марки)
+        df_numeric = df_filtered[available_ru_cols].copy()
+        df_norm = df_numeric / np.sqrt(np.square(df_numeric).sum(axis=0))
+
+        # Твой эталонный маппинг
+        mapping = {
+            "Прочность, МПа": "Tensile Strength, MPa",
+            "Юнга, ГМодуль Па": "Young's Modulus, GPa",
+            "Предел усталости, МПа": "Fatigue Limit, MPa",
+            "Пластичность, %": "Ductility, %",
+            "Коэффициент Пуассона": "Poisson's Ratio",
+            "Ударная вязкость, Дж/см?": "Impact Toughness, J/cm²",
+            "Плотность г/см?": "Density, g/cm³",
+            "Термостойкость,°C": "Thermal Resistance, °C",
+            "Теплопроводность, Вт/(м·К)": "Thermal Conductivity, W/(m·K)"
+        }
+
+        # Переводим колонки нормализованного датафрейма на английский язык
+        df_norm_eng = df_norm.rename(columns=mapping)
+
+        # Превращаем sorted_combined в словарь весов и фильтруем строго по активным числовым колонкам
+        raw_weights_dict = dict(sorted_combined)
+        active_eng_cols = df_norm_eng.columns.tolist()
+        weights = {col: raw_weights_dict.get(col, 0.0) for col in active_eng_cols}
+
+        # Нормализуем веса, если их сумма отклонилась от 1.0
+        weights_sum = sum(weights.values())
+        if weights_sum > 0 and not np.isclose(weights_sum, 1.0, atol=1e-5):
+            weights = {k: v / weights_sum for k, v in weights.items()}
+
+        # Направления оптимизации
+        default_directions = {
+            "Tensile Strength, MPa": "max", "Young's Modulus, GPa": "max",
+            "Fatigue Limit, MPa": "max", "Ductility, %": "max",
+            "Poisson's Ratio": "max", "Impact Toughness, J/cm²": "max",
+            "Density, g/cm³": "min", "Thermal Resistance, °C": "max",
+            "Thermal Conductivity, W/(m·K)": "max"
+        }
+        directions = {col: default_directions.get(col, "max") for col in active_eng_cols}
+
+        # 5. УСПЕХ: Запуск TOPSIS (тут по-прежнему только чистые числа на английском)
+        with st.spinner('Выполняется многокритериальный анализ...'):
+            scores = run_topsis(df_norm_eng, weights, directions)
+
+        st.success("Анализ завершен успешно!")
+
+        # Создаем результирующую таблицу на основе df_filtered (где колонка Марка ЖИВА)
+        result_df = df_filtered.copy()
+        result_df['TOPSIS_Score'] = scores
+        result_df = result_df.sort_values(by='TOPSIS_Score', ascending=False)
+
+        st.bar_chart(result_df.set_index(label_column)['TOPSIS_Score'].head(15))
