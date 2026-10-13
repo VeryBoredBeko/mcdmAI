@@ -1,0 +1,34 @@
+{
+    "Tensile_Strength_MPa": {
+        "importance": 0.1044,
+        "direction": -1
+    },
+    "Youngs_Modulus_GPa": {
+        "importance": 0.0747,
+        "direction": -1
+    },
+    "Ductility_%": {
+        "importance": 0.022,
+        "direction": -1
+    },
+    "Poissons_Ratio": {
+        "importance": 0.0275,
+        "direction": 1
+    },
+    "Impact_Toughness_J/cm": {
+        "importance": 0.0198,
+        "direction": 1
+    },
+    "Density_g/cm": {
+        "importance": 0.1027,
+        "direction": -1
+    },
+    "Thermal_Resistance_C": {
+        "importance": 0.0161,
+        "direction": -1
+    },
+    "Thermal_Conductivity": {
+        "importance": 0.0274,
+        "direction": -1
+    }
+}

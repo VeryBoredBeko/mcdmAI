@@ -1,0 +1,22 @@
+{
+    "weights": {
+        "tensile_strength_mpa": 0.2645,
+        "young_modulus_gpa": 0.1894,
+        "elongation_percent": 0.0557,
+        "poissons_ratio": 0.0696,
+        "impact_toughness_jcm2": 0.0501,
+        "density": 0.2603,
+        "thermal_resistance_c": 0.0408,
+        "thermal_conductivity": 0.0695
+    },
+    "directions": {
+        "tensile_strength_mpa": "min",
+        "young_modulus_gpa": "min",
+        "elongation_percent": "min",
+        "poissons_ratio": "max",
+        "impact_toughness_jcm2": "max",
+        "density": "min",
+        "thermal_resistance_c": "min",
+        "thermal_conductivity": "min"
+    }
+}

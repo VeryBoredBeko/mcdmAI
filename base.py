@@ -1,3 +1,4 @@
+import modules.detail_type_selector
 import utility.dataset_loader
 from modules.hard_constraints_input_module import *
 
@@ -15,43 +16,45 @@ class BasePage:
             материалов и расчетных коэффициентов в последующих разделах системы.
         """)
 
-        option = st.selectbox(
-            "Тип конструкции",
-            ("Несущая (опорная) конструкция", "Манипулятор", "Приводная система"),
-            index=None,
-            placeholder="Выберите тип конструкции",
-        )
+        self.df = modules.detail_type_selector.render_module()
 
-        if option is not None:
-            if option == "Несущая (опорная) конструкция":
-                detail_option = st.selectbox(
-                    f"Спецификация компонента: {option}",
-                    ("Корпус", "Основание (станина, платформа)"),
-                    index=None,
-                    placeholder="Выберите деталь несущей (опорной) конструкции",
-                )
-
-                if detail_option is not None and detail_option == "Основание (станина, платформа)":
-                    more_detail_option = st.selectbox(
-                        "тип детали",
-                        ("Опорные подпятники", "Чашки под регулировочные винты", "Регулировочные подкладки",
-                         "Накладки на опорные лапы"),
-                        index=None,
-                        placeholder="Выберите деталь для основания (станины, платформы)",
-                    )
-
-                    if more_detail_option is not None:
-                        self.df = utility.dataset_loader.load_dataset(more_detail_option)
-                elif detail_option is not None:
-                    self.df = utility.dataset_loader.load_dataset(detail_option)
+        # option = st.selectbox(
+        #     "Тип конструкции",
+        #     ("Несущая (опорная) конструкция", "Манипулятор", "Приводная система"),
+        #     index=None,
+        #     placeholder="Выберите тип конструкции",
+        # )
+        #
+        # if option is not None:
+        #     if option == "Несущая (опорная) конструкция":
+        #         detail_option = st.selectbox(
+        #             f"Спецификация компонента: {option}",
+        #             ("Корпус", "Основание (станина, платформа)"),
+        #             index=None,
+        #             placeholder="Выберите деталь несущей (опорной) конструкции",
+        #         )
+        #
+        #         if detail_option is not None and detail_option == "Основание (станина, платформа)":
+        #             more_detail_option = st.selectbox(
+        #                 "Тип детали",
+        #                 ("Опорные подпятники", "Чашки под регулировочные винты", "Регулировочные подкладки",
+        #                  "Накладки на опорные лапы"),
+        #                 index=None,
+        #                 placeholder="Выберите деталь для основания (станины, платформы)",
+        #             )
+        #
+        #             if more_detail_option is not None:
+        #                 self.df = utility.dataset_loader.load_dataset(more_detail_option)
+        #         elif detail_option is not None:
+        #             self.df = utility.dataset_loader.load_dataset(detail_option)
 
         if self.df is not None:
 
             st.divider()
 
             st.subheader("Реестр конструкционных материалов")
-            st.caption(
-                f"Найдено позиций: {len(self.df)}. Материалы отфильтрованы согласно выбранному исполнению: {detail_option}.")
+            # st.caption(
+            #     f"Найдено позиций: {len(self.df)}. Материалы отфильтрованы согласно выбранному исполнению: {detail_option}.")
 
             st.dataframe(self.df)
 

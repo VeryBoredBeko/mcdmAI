@@ -3,7 +3,7 @@ import streamlit as st
 
 import intellectual.sample6
 import modules.nlp_criteria_weights_assigner
-from modules import manual_criteria_weights_assigner
+from modules import manual_criteria_weights_assigner, rf_and_shap_based_weights_module
 
 df = pd.DataFrame(st.session_state.get("filtered_df"))
 
@@ -24,6 +24,7 @@ if not df.empty:
     option_map = {
         0: "Ручная конфигурация",
         1: "Синтез на основе спецификации",
+        2: "Последнее"
     }
 
     selection = st.segmented_control(
@@ -38,6 +39,8 @@ if not df.empty:
             modules.manual_criteria_weights_assigner.render_manual_assigner(numeric_cols, df)
         elif option_map[selection] == "Синтез на основе спецификации":
             intellectual.sample6.render_module(df)
+        elif option_map[selection] == "Последнее":
+            modules.rf_and_shap_based_weights_module.render()
 
 else:
     st.error("Датасет не найден. Вернитесь на шаг загрузки.")
