@@ -1,0 +1,47 @@
+# ---------- Данные ----------
+data_path: ../../static/links_materials_with_brand_names.csv
+sep: ";"
+target_col: usable_as_links_frame
+feature_cols:
+  - tensile_strength_mpa
+  - young_modulus_gpa
+  - fatigue_limit_mpa
+  - elongation_percent
+  - poissons_ratio
+  - impact_toughness_jcm2
+  - breaking_stress_mpa
+  - flexural_strength_mpa
+  - density
+  - torsional_strength_mpa
+  - thermal_resistance_c
+  - thermal_conductivity_wt_mK
+
+# ---------- Модель ----------
+model_path: usable_as_links_frame_spec.pkl
+
+# Указывайте только то, что хотите изменить -- остальное берётся по умолчанию
+rf_params:
+  n_estimators: 100
+  max_depth: 3
+  min_samples_split: 4
+  min_samples_leaf: 2
+  max_features: sqrt
+  class_weight: balanced
+  random_state: 42
+  n_jobs: -1
+
+# ---------- Кросс-валидация ----------
+n_splits: 5
+n_repeats: 10
+random_state: 42
+
+# ---------- Подбор порога ----------
+threshold_beta: 0.5     # <1 -- упор на Precision, >1 -- упор на Recall
+threshold_min: 0.01
+threshold_max: 0.99
+threshold_step: 0.01
+
+# ---------- SHAP ----------
+shap_max_display_beeswarm: 15
+shap_max_display_waterfall: 12
+shap_indexes: [0, 1, 2, 4, 18, 20, 32, 41]

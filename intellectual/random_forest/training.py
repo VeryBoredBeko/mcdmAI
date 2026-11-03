@@ -5,15 +5,12 @@ from sklearn.metrics import accuracy_score, f1_score, roc_auc_score, precision_s
 from sklearn.model_selection import RepeatedStratifiedKFold
 
 # 1. Загрузка данных
-df = pd.read_csv('../../static/dataset_for_random_forest_upd.csv', sep=";")
+df = pd.read_csv('../../static/links_materials_with_brand_names.csv', sep=";")
 
-target_col = 'usable_as_frame'
+target_col = 'usable_as_links_frame'
 feature_col = ["tensile_strength_mpa", "young_modulus_gpa", "elongation_percent",
                "poissons_ratio", "impact_toughness_jcm2", "density",
                "thermal_resistance_c", "thermal_conductivity"]
-
-# feature_col = ['Tensile_Strength_MPa',	'Youngs_Modulus_GPa',	'Ductility_%',	'Poissons_Ratio',
-#                'Impact_Toughness_J/cm', 'Density_g/cm',	'Thermal_Resistance_C',	'Thermal_Conductivity']
 
 X = df[feature_col]
 y = df[target_col]
@@ -140,6 +137,7 @@ model_payload = {
 
 # 3. Сохраняем в .pkl файл
 joblib.dump(model_payload, 'rf_model_usable_as_frame.pkl')
+
 # print("Модель и оптимальный порог успешно сохранены в файл 'random_forest_model.pkl'")
 
 # # ==============================================================================

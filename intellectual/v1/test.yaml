@@ -1,0 +1,248 @@
+# Структура:
+#
+# <target_col>:               # имя целевого столбца датасета
+#   requirements:             # направление оптимизации каждого критерия: max | min
+#   test_cases:               # тест-кейсы: ID -> веса критериев
+#
+# Порядок критериев в requirements = порядок столбцов в датасете.
+# Для каждого кейса нужно задать веса ВСЕХ критериев (сумма = 1.0).
+# Если веса даны "как есть", добавьте на уровне таргета normalize_weights: true,
+# и они будут приведены к сумме 1.0 автоматически.
+usable_as_links_terminal_flanges:
+  requirements:
+    tensile_strength_mpa: max
+    young_modulus_gpa: max
+    fatigue_limit_mpa: max
+    elongation_percent: max
+    poissons_ratio: min
+    impact_toughness_jcm2: max
+    breaking_stress_mpa: max
+    flexural_strength_mpa: max
+    density: min
+    torsional_strength_mpa: max
+    thermal_resistance_c: min
+    thermal_conductivity_wt_mK: min
+  constraints: # Жесткие требования (фильтрация неподходящих материалов)
+    tensile_strength_mpa: { min: 250 }       # Ниже этого порога — материалы слишком слабые для несущих силовых звеньев
+    density: { max: 7900 }                   # Ограничение по массе: отсекает тяжелые чугуны/бронзы, пропуская стали (до 7850) и алюминий
+    young_modulus_gpa: { min: 70 }           # Исключает мягкие полимеры и эластомеры, гарантируя высокую жесткость против прогибов
+    fatigue_limit_mpa: { min: 120 }          # Критично для циклических нагрузок при постоянных старт-стоп движениях робота
+    elongation_percent: { min: 5 }           # Обеспечивает минимальную пластичность, защищая деталь от хрупкого разрушения при ударах
+    impact_toughness_jcm2: { min: 20 }       # Способность материала выдерживать динамические ударные нагрузки
+    thermal_resistance_c: { min: 100 }       # Рабочая термостойкость для стандартных промышленных и лабораторных условий
+  test_cases:
+    # TC1: Высокодинамичное звено (скоростной манипулятор)
+    # Приоритет: минимизация плотности + жесткость для снижения инерции
+    "1":
+      tensile_strength_mpa: 0.080
+      young_modulus_gpa: 0.220
+      fatigue_limit_mpa: 0.080
+      elongation_percent: 0.020
+      poissons_ratio: 0.010
+      impact_toughness_jcm2: 0.030
+      breaking_stress_mpa: 0.040
+      flexural_strength_mpa: 0.050
+      density: 0.380                # главный акцент на легкость
+      torsional_strength_mpa: 0.040
+      thermal_resistance_c: 0.025
+      thermal_conductivity_wt_mK: 0.025
+
+    # TC2: Силовое / грузоподъемное звено (тяжелые манипуляторы)
+    # Приоритет: комплексная прочность под статическими и пиковыми нагрузками
+    "2":
+      tensile_strength_mpa: 0.220
+      young_modulus_gpa: 0.180
+      fatigue_limit_mpa: 0.080
+      elongation_percent: 0.020
+      poissons_ratio: 0.010
+      impact_toughness_jcm2: 0.040
+      breaking_stress_mpa: 0.120
+      flexural_strength_mpa: 0.120
+      density: 0.080
+      torsional_strength_mpa: 0.080
+      thermal_resistance_c: 0.025
+      thermal_conductivity_wt_mK: 0.025
+
+    # TC3: Ударно-нагруженное звено (контактные зоны, удары, виброгашение)
+    # Приоритет: ударная вязкость, усталостная прочность, пластичность
+    "3":
+      tensile_strength_mpa: 0.100
+      young_modulus_gpa: 0.060
+      fatigue_limit_mpa: 0.120
+      elongation_percent: 0.120
+      poissons_ratio: 0.010
+      impact_toughness_jcm2: 0.300  # главный акцент на вязкость
+      breaking_stress_mpa: 0.040
+      flexural_strength_mpa: 0.050
+      density: 0.100
+      torsional_strength_mpa: 0.050
+      thermal_resistance_c: 0.025
+      thermal_conductivity_wt_mK: 0.025
+
+    # TC4: Термонагруженное звено (вблизи источников тепла / мощных моторов)
+    # Приоритет: термостойкость и теплопроводность
+    "4":
+      tensile_strength_mpa: 0.060
+      young_modulus_gpa: 0.050
+      fatigue_limit_mpa: 0.040
+      elongation_percent: 0.015
+      poissons_ratio: 0.010
+      impact_toughness_jcm2: 0.020
+      breaking_stress_mpa: 0.040
+      flexural_strength_mpa: 0.040
+      density: 0.080
+      torsional_strength_mpa: 0.035
+      thermal_resistance_c: 0.360   # главный акцент на термостойкость
+      thermal_conductivity_wt_mK: 0.250  # и теплоотвод
+
+    # TC5: Стресс-тест / анализ чувствительности (сбалансированный режим)
+    # Приоритет: равномерное распределение требований, проверка робастности
+    "5":
+      tensile_strength_mpa: 0.180
+      young_modulus_gpa: 0.120
+      fatigue_limit_mpa: 0.080
+      elongation_percent: 0.035
+      poissons_ratio: 0.035
+      impact_toughness_jcm2: 0.050
+      breaking_stress_mpa: 0.080
+      flexural_strength_mpa: 0.070
+      density: 0.200
+      torsional_strength_mpa: 0.050
+      thermal_resistance_c: 0.050
+      thermal_conductivity_wt_mK: 0.050
+
+usable_as_links_frame:
+  requirements:
+    tensile_strength_mpa: max
+    young_modulus_gpa: max
+    fatigue_limit_mpa: max
+    elongation_percent: max
+    poissons_ratio: min
+    impact_toughness_jcm2: max
+    breaking_stress_mpa: max
+    flexural_strength_mpa: max
+    density: min
+    torsional_strength_mpa: max
+    thermal_resistance_c: min
+    thermal_conductivity_wt_mK: min
+
+  test_cases:
+    # TC2/base: Силовое звено, комплексная прочность
+    "TC2_base":
+      tensile_strength_mpa: 0.2200
+      young_modulus_gpa: 0.1800
+      fatigue_limit_mpa: 0.0800
+      elongation_percent: 0.0200
+      poissons_ratio: 0.0100
+      impact_toughness_jcm2: 0.0400
+      breaking_stress_mpa: 0.1200
+      flexural_strength_mpa: 0.1200
+      density: 0.0800
+      torsional_strength_mpa: 0.0800
+      thermal_resistance_c: 0.0250
+      thermal_conductivity_wt_mK: 0.0250
+
+    # TC2/up: Силовое звено, комплексная прочность
+    "TC2_up":
+      tensile_strength_mpa: 0.2391
+      young_modulus_gpa: 0.1957
+      fatigue_limit_mpa: 0.0725
+      elongation_percent: 0.0181
+      poissons_ratio: 0.0091
+      impact_toughness_jcm2: 0.0362
+      breaking_stress_mpa: 0.1304
+      flexural_strength_mpa: 0.1087
+      density: 0.0725
+      torsional_strength_mpa: 0.0725
+      thermal_resistance_c: 0.0226
+      thermal_conductivity_wt_mK: 0.0226
+
+    # TC2/down: Силовое звено, комплексная прочность
+    "TC2_down":
+      tensile_strength_mpa: 0.1964
+      young_modulus_gpa: 0.1607
+      fatigue_limit_mpa: 0.0893
+      elongation_percent: 0.0223
+      poissons_ratio: 0.0112
+      impact_toughness_jcm2: 0.0447
+      breaking_stress_mpa: 0.1071
+      flexural_strength_mpa: 0.1339
+      density: 0.0893
+      torsional_strength_mpa: 0.0893
+      thermal_resistance_c: 0.0279
+      thermal_conductivity_wt_mK: 0.0279
+
+    # TC2/swap: Силовое звено, комплексная прочность
+    "TC2_swap":
+      tensile_strength_mpa: 0.1800
+      young_modulus_gpa: 0.2200
+      fatigue_limit_mpa: 0.0800
+      elongation_percent: 0.0200
+      poissons_ratio: 0.0100
+      impact_toughness_jcm2: 0.0400
+      breaking_stress_mpa: 0.1200
+      flexural_strength_mpa: 0.1200
+      density: 0.0800
+      torsional_strength_mpa: 0.0800
+      thermal_resistance_c: 0.0250
+      thermal_conductivity_wt_mK: 0.0250
+
+    # TC2/noise1: Силовое звено, комплексная прочность
+    "TC2_noise1":
+      tensile_strength_mpa: 0.2379
+      young_modulus_gpa: 0.1602
+      fatigue_limit_mpa: 0.0775
+      elongation_percent: 0.0191
+      poissons_ratio: 0.0111
+      impact_toughness_jcm2: 0.0437
+      breaking_stress_mpa: 0.1392
+      flexural_strength_mpa: 0.1091
+      density: 0.0811
+      torsional_strength_mpa: 0.0713
+      thermal_resistance_c: 0.0238
+      thermal_conductivity_wt_mK: 0.0260
+
+    # TC2/noise2: Силовое звено, комплексная прочность
+    "TC2_noise2":
+      tensile_strength_mpa: 0.1970
+      young_modulus_gpa: 0.1709
+      fatigue_limit_mpa: 0.0872
+      elongation_percent: 0.0212
+      poissons_ratio: 0.0096
+      impact_toughness_jcm2: 0.0429
+      breaking_stress_mpa: 0.1368
+      flexural_strength_mpa: 0.1067
+      density: 0.0911
+      torsional_strength_mpa: 0.0884
+      thermal_resistance_c: 0.0248
+      thermal_conductivity_wt_mK: 0.0234
+
+    # TC2/noise3: Силовое звено, комплексная прочность
+    "TC2_noise3":
+      tensile_strength_mpa: 0.2400
+      young_modulus_gpa: 0.1642
+      fatigue_limit_mpa: 0.0674
+      elongation_percent: 0.0169
+      poissons_ratio: 0.0106
+      impact_toughness_jcm2: 0.0396
+      breaking_stress_mpa: 0.1257
+      flexural_strength_mpa: 0.1230
+      density: 0.0776
+      torsional_strength_mpa: 0.0876
+      thermal_resistance_c: 0.0231
+      thermal_conductivity_wt_mK: 0.0243
+
+    # TC3/base: Ударно-нагруженное звено (impact 0.30)
+    "TC3_base":
+      tensile_strength_mpa: 0.1000
+      young_modulus_gpa: 0.0600
+      fatigue_limit_mpa: 0.1200
+      elongation_percent: 0.1200
+      poissons_ratio: 0.0100
+      impact_toughness_jcm2: 0.3000
+      breaking_stress_mpa: 0.0400
+      flexural_strength_mpa: 0.0500
+      density: 0.1000
+      torsional_strength_mpa: 0.0500
+      thermal_resistance_c: 0.0250
+      thermal_conductivity_wt_mK: 0.0250
