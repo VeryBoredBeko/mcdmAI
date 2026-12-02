@@ -1,7 +1,7 @@
 # ---------- Данные ----------
 data_path: ../../static/links_materials_with_brand_names.csv
 sep: ";"
-target_col: usable_as_links_frame
+target_col: usable_as_links_threaded_bushings
 feature_cols:
   - tensile_strength_mpa
   - young_modulus_gpa
@@ -17,7 +17,7 @@ feature_cols:
   - thermal_conductivity_wt_mK
 
 # ---------- Модель ----------
-model_path: usable_as_links_frame_spec.pkl
+model_path: usable_as_links_threaded_bushings.pkl
 
 # Указывайте только то, что хотите изменить -- остальное берётся по умолчанию
 rf_params:

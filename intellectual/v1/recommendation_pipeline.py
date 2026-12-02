@@ -1,3 +1,6 @@
+import functools
+import time
+
 import joblib
 import numpy as np
 import pandas as pd
@@ -365,11 +368,25 @@ def main(target, model_name, client_accents, is_benefit, postfix, constraints=No
     )
 
 
+timings = {}
+
+
+def timeit(func):
+    @functools.wraps(func)
+    def wrapper(*args, **kwargs):
+        start = time.perf_counter()
+        result = func(*args, **kwargs)
+        timings[kwargs.get("postfix", "")] = time.perf_counter() - start
+        return result
+
+    return wrapper
+
+
 # =====================================================================
 # ИСПОЛНИТЕЛЬНЫЙ ЦИКЛ
 # =====================================================================
 if __name__ == "__main__":
-    target_col = "usable_as_links_frame"
+    target_col = "usable_as_links_threaded_bushings"
 
     cfg = load_target_config(target_col, path="test.yaml")
     test_cases, is_benefit, impacts = cfg.test_cases, cfg.is_benefit, cfg.impacts
@@ -380,7 +397,15 @@ if __name__ == "__main__":
 
     x = load_dataset(target_col=target_col)
     x, _ = apply_constraints(x, constraints[first_case])
-    print(topsis(x, weights=weights, impacts=impacts))
+
+    # for test_case in test_cases:
+    #     print(test_case[:20])
+    #     weights = cfg.get_weights(test_case)
+    #     result = topsis(x, weights=weights, impacts=impacts)
+    #     result = result.sort_values(by="Rank")
+    #     print(result)
+
+    main = timeit(main)
 
     for postfix, client_accents in test_cases.items():
         main(target=target_col,
@@ -389,3 +414,6 @@ if __name__ == "__main__":
              is_benefit=is_benefit,
              postfix=postfix + "",
              constraints=constraints[postfix])
+
+    print(timings)
+    print(f"Среднее: {sum(timings.values()) / len(timings):.3f} сек")

@@ -20,113 +20,1005 @@ usable_as_links_terminal_flanges:
     flexural_strength_mpa: max
     density: min
     torsional_strength_mpa: max
-    thermal_resistance_c: min
+    thermal_resistance_c: max                # было min: противоречило порогу ≥100 °C ниже
     thermal_conductivity_wt_mK: min
   constraints: # Жесткие требования (фильтрация неподходящих материалов)
-    tensile_strength_mpa: { min: 250 }       # Ниже этого порога — материалы слишком слабые для несущих силовых звеньев
-    density: { max: 7900 }                   # Ограничение по массе: отсекает тяжелые чугуны/бронзы, пропуская стали (до 7850) и алюминий
-    young_modulus_gpa: { min: 70 }           # Исключает мягкие полимеры и эластомеры, гарантируя высокую жесткость против прогибов
+    tensile_strength_mpa: { min: 250 }       # Ниже этого порога — материалы слишком слабые для несущих звеньев и фланцев
+    density: { max: 7900 }                   # Ограничение по массе: отсекает медь, латуни и бронзы (≥8400), пропуская стали (до 7850), чугуны, титан и алюминий
+    young_modulus_gpa: { min: 65 }           # Исключает полимеры, эластомеры и магний (~45), но оставляет алюминиевые сплавы (6061 ≈ 69 ГПа)
     fatigue_limit_mpa: { min: 120 }          # Критично для циклических нагрузок при постоянных старт-стоп движениях робота
-    elongation_percent: { min: 5 }           # Обеспечивает минимальную пластичность, защищая деталь от хрупкого разрушения при ударах
-    impact_toughness_jcm2: { min: 20 }       # Способность материала выдерживать динамические ударные нагрузки
-    thermal_resistance_c: { min: 100 }       # Рабочая термостойкость для стандартных промышленных и лабораторных условий
+    elongation_percent: { min: 5 }           # Минимальная пластичность, защита от хрупкого разрушения при ударах
+    impact_toughness_jcm2: { min: 20 }       # Способность выдерживать динамические ударные нагрузки
+    thermal_resistance_c: { min: 100 }       # Материал должен сохранять свойства минимум до 100 °C
+  # Тест-кейсы весов для проверки устойчивости TOPSIS, задача: usable_as_links_terminal_flanges
+  # Группы: EQ - нейтральная точка; LK1, LK2 - звенья; FL1-FL3 - концевые фланцы;
+  # LK1M, FL2M - умеренные версии. Суффиксы: base, up, down, swap, noise1..N.
+  # Корреляцию Спирмена считать внутри группы (между вариантами одного сценария).
   test_cases:
-    # TC1: Высокодинамичное звено (скоростной манипулятор)
-    # Приоритет: минимизация плотности + жесткость для снижения инерции
-    "1":
-      tensile_strength_mpa: 0.080
-      young_modulus_gpa: 0.220
-      fatigue_limit_mpa: 0.080
-      elongation_percent: 0.020
-      poissons_ratio: 0.010
-      impact_toughness_jcm2: 0.030
-      breaking_stress_mpa: 0.040
-      flexural_strength_mpa: 0.050
-      density: 0.380                # главный акцент на легкость
-      torsional_strength_mpa: 0.040
-      thermal_resistance_c: 0.025
-      thermal_conductivity_wt_mK: 0.025
+    # EQ/base: Равные веса (нейтральная точка отсчёта)
+    "EQ_base":
+      tensile_strength_mpa: 0.0834
+      young_modulus_gpa: 0.0834
+      fatigue_limit_mpa: 0.0834
+      elongation_percent: 0.0834
+      poissons_ratio: 0.0833
+      impact_toughness_jcm2: 0.0833
+      breaking_stress_mpa: 0.0833
+      flexural_strength_mpa: 0.0833
+      density: 0.0833
+      torsional_strength_mpa: 0.0833
+      thermal_resistance_c: 0.0833
+      thermal_conductivity_wt_mK: 0.0833
 
-    # TC2: Силовое / грузоподъемное звено (тяжелые манипуляторы)
-    # Приоритет: комплексная прочность под статическими и пиковыми нагрузками
-    "2":
-      tensile_strength_mpa: 0.220
-      young_modulus_gpa: 0.180
-      fatigue_limit_mpa: 0.080
-      elongation_percent: 0.020
-      poissons_ratio: 0.010
-      impact_toughness_jcm2: 0.040
-      breaking_stress_mpa: 0.120
-      flexural_strength_mpa: 0.120
-      density: 0.080
-      torsional_strength_mpa: 0.080
-      thermal_resistance_c: 0.025
-      thermal_conductivity_wt_mK: 0.025
+    # EQ/noise1: Равные веса (нейтральная точка отсчёта)
+    "EQ_noise1":
+      tensile_strength_mpa: 0.0897
+      young_modulus_gpa: 0.0739
+      fatigue_limit_mpa: 0.0803
+      elongation_percent: 0.0790
+      poissons_ratio: 0.0921
+      impact_toughness_jcm2: 0.0906
+      breaking_stress_mpa: 0.0961
+      flexural_strength_mpa: 0.0754
+      density: 0.0840
+      torsional_strength_mpa: 0.0739
+      thermal_resistance_c: 0.0788
+      thermal_conductivity_wt_mK: 0.0862
 
-    # TC3: Ударно-нагруженное звено (контактные зоны, удары, виброгашение)
-    # Приоритет: ударная вязкость, усталостная прочность, пластичность
-    "3":
-      tensile_strength_mpa: 0.100
-      young_modulus_gpa: 0.060
-      fatigue_limit_mpa: 0.120
-      elongation_percent: 0.120
-      poissons_ratio: 0.010
-      impact_toughness_jcm2: 0.300  # главный акцент на вязкость
-      breaking_stress_mpa: 0.040
-      flexural_strength_mpa: 0.050
-      density: 0.100
-      torsional_strength_mpa: 0.050
-      thermal_resistance_c: 0.025
-      thermal_conductivity_wt_mK: 0.025
+    # EQ/noise2: Равные веса (нейтральная точка отсчёта)
+    "EQ_noise2":
+      tensile_strength_mpa: 0.0733
+      young_modulus_gpa: 0.0777
+      fatigue_limit_mpa: 0.0893
+      elongation_percent: 0.0866
+      poissons_ratio: 0.0782
+      impact_toughness_jcm2: 0.0876
+      breaking_stress_mpa: 0.0933
+      flexural_strength_mpa: 0.0727
+      density: 0.0932
+      torsional_strength_mpa: 0.0904
+      thermal_resistance_c: 0.0812
+      thermal_conductivity_wt_mK: 0.0765
 
-    # TC4: Термонагруженное звено (вблизи источников тепла / мощных моторов)
-    # Приоритет: термостойкость и теплопроводность
-    "4":
-      tensile_strength_mpa: 0.060
-      young_modulus_gpa: 0.050
-      fatigue_limit_mpa: 0.040
-      elongation_percent: 0.015
-      poissons_ratio: 0.010
-      impact_toughness_jcm2: 0.020
-      breaking_stress_mpa: 0.040
-      flexural_strength_mpa: 0.040
-      density: 0.080
-      torsional_strength_mpa: 0.035
-      thermal_resistance_c: 0.360   # главный акцент на термостойкость
-      thermal_conductivity_wt_mK: 0.250  # и теплоотвод
+    # EQ/noise3: Равные веса (нейтральная точка отсчёта)
+    "EQ_noise3":
+      tensile_strength_mpa: 0.0927
+      young_modulus_gpa: 0.0775
+      fatigue_limit_mpa: 0.0716
+      elongation_percent: 0.0717
+      poissons_ratio: 0.0899
+      impact_toughness_jcm2: 0.0840
+      breaking_stress_mpa: 0.0890
+      flexural_strength_mpa: 0.0871
+      density: 0.0823
+      torsional_strength_mpa: 0.0930
+      thermal_resistance_c: 0.0785
+      thermal_conductivity_wt_mK: 0.0827
 
-    # TC5: Стресс-тест / анализ чувствительности (сбалансированный режим)
-    # Приоритет: равномерное распределение требований, проверка робастности
-    "5":
-      tensile_strength_mpa: 0.180
-      young_modulus_gpa: 0.120
-      fatigue_limit_mpa: 0.080
-      elongation_percent: 0.035
-      poissons_ratio: 0.035
-      impact_toughness_jcm2: 0.050
-      breaking_stress_mpa: 0.080
-      flexural_strength_mpa: 0.070
-      density: 0.200
-      torsional_strength_mpa: 0.050
-      thermal_resistance_c: 0.050
-      thermal_conductivity_wt_mK: 0.050
+    # LK1/base: Звено: жёсткость и лёгкость (density 0.30, E 0.22)
+    "LK1_base":
+      tensile_strength_mpa: 0.0700
+      young_modulus_gpa: 0.2200
+      fatigue_limit_mpa: 0.0900
+      elongation_percent: 0.0200
+      poissons_ratio: 0.0100
+      impact_toughness_jcm2: 0.0400
+      breaking_stress_mpa: 0.0400
+      flexural_strength_mpa: 0.0900
+      density: 0.3000
+      torsional_strength_mpa: 0.0600
+      thermal_resistance_c: 0.0300
+      thermal_conductivity_wt_mK: 0.0300
+
+    # LK1/up: Звено: жёсткость и лёгкость (density 0.30, E 0.22)
+    "LK1_up":
+      tensile_strength_mpa: 0.0624
+      young_modulus_gpa: 0.2353
+      fatigue_limit_mpa: 0.0963
+      elongation_percent: 0.0178
+      poissons_ratio: 0.0089
+      impact_toughness_jcm2: 0.0356
+      breaking_stress_mpa: 0.0357
+      flexural_strength_mpa: 0.0802
+      density: 0.3209
+      torsional_strength_mpa: 0.0535
+      thermal_resistance_c: 0.0267
+      thermal_conductivity_wt_mK: 0.0267
+
+    # LK1/down: Звено: жёсткость и лёгкость (density 0.30, E 0.22)
+    "LK1_down":
+      tensile_strength_mpa: 0.0797
+      young_modulus_gpa: 0.2004
+      fatigue_limit_mpa: 0.0820
+      elongation_percent: 0.0228
+      poissons_ratio: 0.0114
+      impact_toughness_jcm2: 0.0456
+      breaking_stress_mpa: 0.0456
+      flexural_strength_mpa: 0.1025
+      density: 0.2733
+      torsional_strength_mpa: 0.0683
+      thermal_resistance_c: 0.0342
+      thermal_conductivity_wt_mK: 0.0342
+
+    # LK1/swap: Звено: жёсткость и лёгкость (density 0.30, E 0.22)
+    "LK1_swap":
+      tensile_strength_mpa: 0.0700
+      young_modulus_gpa: 0.3000
+      fatigue_limit_mpa: 0.0900
+      elongation_percent: 0.0200
+      poissons_ratio: 0.0100
+      impact_toughness_jcm2: 0.0400
+      breaking_stress_mpa: 0.0400
+      flexural_strength_mpa: 0.0900
+      density: 0.2200
+      torsional_strength_mpa: 0.0600
+      thermal_resistance_c: 0.0300
+      thermal_conductivity_wt_mK: 0.0300
+
+    # LK1/noise1: Звено: жёсткость и лёгкость (density 0.30, E 0.22)
+    "LK1_noise1":
+      tensile_strength_mpa: 0.0774
+      young_modulus_gpa: 0.2002
+      fatigue_limit_mpa: 0.0891
+      elongation_percent: 0.0195
+      poissons_ratio: 0.0114
+      impact_toughness_jcm2: 0.0447
+      breaking_stress_mpa: 0.0474
+      flexural_strength_mpa: 0.0837
+      density: 0.3109
+      torsional_strength_mpa: 0.0547
+      thermal_resistance_c: 0.0291
+      thermal_conductivity_wt_mK: 0.0319
+
+    # LK1/noise2: Звено: жёсткость и лёгкость (density 0.30, E 0.22)
+    "LK1_noise2":
+      tensile_strength_mpa: 0.0606
+      young_modulus_gpa: 0.2018
+      fatigue_limit_mpa: 0.0948
+      elongation_percent: 0.0205
+      poissons_ratio: 0.0092
+      impact_toughness_jcm2: 0.0414
+      breaking_stress_mpa: 0.0441
+      flexural_strength_mpa: 0.0773
+      density: 0.3303
+      torsional_strength_mpa: 0.0641
+      thermal_resistance_c: 0.0288
+      thermal_conductivity_wt_mK: 0.0271
+
+    # LK1/noise3: Звено: жёсткость и лёгкость (density 0.30, E 0.22)
+    "LK1_noise3":
+      tensile_strength_mpa: 0.0789
+      young_modulus_gpa: 0.2074
+      fatigue_limit_mpa: 0.0783
+      elongation_percent: 0.0174
+      poissons_ratio: 0.0110
+      impact_toughness_jcm2: 0.0409
+      breaking_stress_mpa: 0.0433
+      flexural_strength_mpa: 0.0954
+      density: 0.3006
+      torsional_strength_mpa: 0.0679
+      thermal_resistance_c: 0.0287
+      thermal_conductivity_wt_mK: 0.0302
+
+    # LK2/base: Звено: усталостная долговечность при циклической нагрузке (fatigue 0.25)
+    "LK2_base":
+      tensile_strength_mpa: 0.1000
+      young_modulus_gpa: 0.1500
+      fatigue_limit_mpa: 0.2500
+      elongation_percent: 0.0400
+      poissons_ratio: 0.0100
+      impact_toughness_jcm2: 0.0600
+      breaking_stress_mpa: 0.0600
+      flexural_strength_mpa: 0.1000
+      density: 0.1200
+      torsional_strength_mpa: 0.0700
+      thermal_resistance_c: 0.0200
+      thermal_conductivity_wt_mK: 0.0200
+
+    # LK2/up: Звено: усталостная долговечность при циклической нагрузке (fatigue 0.25)
+    "LK2_up":
+      tensile_strength_mpa: 0.0906
+      young_modulus_gpa: 0.1630
+      fatigue_limit_mpa: 0.2717
+      elongation_percent: 0.0362
+      poissons_ratio: 0.0091
+      impact_toughness_jcm2: 0.0544
+      breaking_stress_mpa: 0.0544
+      flexural_strength_mpa: 0.0906
+      density: 0.1304
+      torsional_strength_mpa: 0.0634
+      thermal_resistance_c: 0.0181
+      thermal_conductivity_wt_mK: 0.0181
+
+    # LK2/down: Звено: усталостная долговечность при циклической нагрузке (fatigue 0.25)
+    "LK2_down":
+      tensile_strength_mpa: 0.1116
+      young_modulus_gpa: 0.1339
+      fatigue_limit_mpa: 0.2232
+      elongation_percent: 0.0447
+      poissons_ratio: 0.0112
+      impact_toughness_jcm2: 0.0670
+      breaking_stress_mpa: 0.0670
+      flexural_strength_mpa: 0.1116
+      density: 0.1071
+      torsional_strength_mpa: 0.0781
+      thermal_resistance_c: 0.0223
+      thermal_conductivity_wt_mK: 0.0223
+
+    # LK2/swap: Звено: усталостная долговечность при циклической нагрузке (fatigue 0.25)
+    "LK2_swap":
+      tensile_strength_mpa: 0.1000
+      young_modulus_gpa: 0.2500
+      fatigue_limit_mpa: 0.1500
+      elongation_percent: 0.0400
+      poissons_ratio: 0.0100
+      impact_toughness_jcm2: 0.0600
+      breaking_stress_mpa: 0.0600
+      flexural_strength_mpa: 0.1000
+      density: 0.1200
+      torsional_strength_mpa: 0.0700
+      thermal_resistance_c: 0.0200
+      thermal_conductivity_wt_mK: 0.0200
+
+    # LK2/noise1: Звено: усталостная долговечность при циклической нагрузке (fatigue 0.25)
+    "LK2_noise1":
+      tensile_strength_mpa: 0.1100
+      young_modulus_gpa: 0.1359
+      fatigue_limit_mpa: 0.2462
+      elongation_percent: 0.0387
+      poissons_ratio: 0.0113
+      impact_toughness_jcm2: 0.0667
+      breaking_stress_mpa: 0.0708
+      flexural_strength_mpa: 0.0925
+      density: 0.1238
+      torsional_strength_mpa: 0.0635
+      thermal_resistance_c: 0.0194
+      thermal_conductivity_wt_mK: 0.0212
+
+    # LK2/noise2: Звено: усталостная долговечность при циклической нагрузке (fatigue 0.25)
+    "LK2_noise2":
+      tensile_strength_mpa: 0.0869
+      young_modulus_gpa: 0.1381
+      fatigue_limit_mpa: 0.2645
+      elongation_percent: 0.0410
+      poissons_ratio: 0.0093
+      impact_toughness_jcm2: 0.0624
+      breaking_stress_mpa: 0.0664
+      flexural_strength_mpa: 0.0862
+      density: 0.1326
+      torsional_strength_mpa: 0.0751
+      thermal_resistance_c: 0.0193
+      thermal_conductivity_wt_mK: 0.0182
+
+    # LK2/noise3: Звено: усталостная долговечность при циклической нагрузке (fatigue 0.25)
+    "LK2_noise3":
+      tensile_strength_mpa: 0.1140
+      young_modulus_gpa: 0.1431
+      fatigue_limit_mpa: 0.2201
+      elongation_percent: 0.0353
+      poissons_ratio: 0.0111
+      impact_toughness_jcm2: 0.0620
+      breaking_stress_mpa: 0.0657
+      flexural_strength_mpa: 0.1072
+      density: 0.1216
+      torsional_strength_mpa: 0.0802
+      thermal_resistance_c: 0.0193
+      thermal_conductivity_wt_mK: 0.0204
+
+    # FL1/base: Концевой фланец: прочность соединения, изгиб и кручение
+    "FL1_base":
+      tensile_strength_mpa: 0.1800
+      young_modulus_gpa: 0.1000
+      fatigue_limit_mpa: 0.1000
+      elongation_percent: 0.0300
+      poissons_ratio: 0.0100
+      impact_toughness_jcm2: 0.0800
+      breaking_stress_mpa: 0.1200
+      flexural_strength_mpa: 0.1400
+      density: 0.0600
+      torsional_strength_mpa: 0.1400
+      thermal_resistance_c: 0.0200
+      thermal_conductivity_wt_mK: 0.0200
+
+    # FL1/up: Концевой фланец: прочность соединения, изгиб и кручение
+    "FL1_up":
+      tensile_strength_mpa: 0.1978
+      young_modulus_gpa: 0.0916
+      fatigue_limit_mpa: 0.0916
+      elongation_percent: 0.0275
+      poissons_ratio: 0.0092
+      impact_toughness_jcm2: 0.0733
+      breaking_stress_mpa: 0.1099
+      flexural_strength_mpa: 0.1538
+      density: 0.0549
+      torsional_strength_mpa: 0.1538
+      thermal_resistance_c: 0.0183
+      thermal_conductivity_wt_mK: 0.0183
+
+    # FL1/down: Концевой фланец: прочность соединения, изгиб и кручение
+    "FL1_down":
+      tensile_strength_mpa: 0.1586
+      young_modulus_gpa: 0.1101
+      fatigue_limit_mpa: 0.1101
+      elongation_percent: 0.0330
+      poissons_ratio: 0.0110
+      impact_toughness_jcm2: 0.0881
+      breaking_stress_mpa: 0.1322
+      flexural_strength_mpa: 0.1234
+      density: 0.0661
+      torsional_strength_mpa: 0.1234
+      thermal_resistance_c: 0.0220
+      thermal_conductivity_wt_mK: 0.0220
+
+    # FL1/swap: Концевой фланец: прочность соединения, изгиб и кручение
+    "FL1_swap":
+      tensile_strength_mpa: 0.1400
+      young_modulus_gpa: 0.1000
+      fatigue_limit_mpa: 0.1000
+      elongation_percent: 0.0300
+      poissons_ratio: 0.0100
+      impact_toughness_jcm2: 0.0800
+      breaking_stress_mpa: 0.1200
+      flexural_strength_mpa: 0.1800
+      density: 0.0600
+      torsional_strength_mpa: 0.1400
+      thermal_resistance_c: 0.0200
+      thermal_conductivity_wt_mK: 0.0200
+
+    # FL1/noise1: Концевой фланец: прочность соединения, изгиб и кручение
+    "FL1_noise1":
+      tensile_strength_mpa: 0.1947
+      young_modulus_gpa: 0.0891
+      fatigue_limit_mpa: 0.0968
+      elongation_percent: 0.0286
+      poissons_ratio: 0.0111
+      impact_toughness_jcm2: 0.0875
+      breaking_stress_mpa: 0.1393
+      flexural_strength_mpa: 0.1274
+      density: 0.0608
+      torsional_strength_mpa: 0.1249
+      thermal_resistance_c: 0.0190
+      thermal_conductivity_wt_mK: 0.0208
+
+    # FL1/noise2: Концевой фланец: прочность соединения, изгиб и кручение
+    "FL1_noise2":
+      tensile_strength_mpa: 0.1588
+      young_modulus_gpa: 0.0935
+      fatigue_limit_mpa: 0.1074
+      elongation_percent: 0.0313
+      poissons_ratio: 0.0094
+      impact_toughness_jcm2: 0.0844
+      breaking_stress_mpa: 0.1348
+      flexural_strength_mpa: 0.1226
+      density: 0.0673
+      torsional_strength_mpa: 0.1525
+      thermal_resistance_c: 0.0196
+      thermal_conductivity_wt_mK: 0.0184
+
+    # FL1/noise3: Концевой фланец: прочность соединения, изгиб и кручение
+    "FL1_noise3":
+      tensile_strength_mpa: 0.1953
+      young_modulus_gpa: 0.0907
+      fatigue_limit_mpa: 0.0837
+      elongation_percent: 0.0251
+      poissons_ratio: 0.0105
+      impact_toughness_jcm2: 0.0787
+      breaking_stress_mpa: 0.1250
+      flexural_strength_mpa: 0.1428
+      density: 0.0579
+      torsional_strength_mpa: 0.1525
+      thermal_resistance_c: 0.0184
+      thermal_conductivity_wt_mK: 0.0194
+
+    # FL2/base: Концевой фланец: ударные нагрузки и коллизии (impact 0.26)
+    "FL2_base":
+      tensile_strength_mpa: 0.1000
+      young_modulus_gpa: 0.0600
+      fatigue_limit_mpa: 0.1200
+      elongation_percent: 0.1200
+      poissons_ratio: 0.0100
+      impact_toughness_jcm2: 0.2600
+      breaking_stress_mpa: 0.0500
+      flexural_strength_mpa: 0.0600
+      density: 0.0800
+      torsional_strength_mpa: 0.0800
+      thermal_resistance_c: 0.0300
+      thermal_conductivity_wt_mK: 0.0300
+
+    # FL2/up: Концевой фланец: ударные нагрузки и коллизии (impact 0.26)
+    "FL2_up":
+      tensile_strength_mpa: 0.0909
+      young_modulus_gpa: 0.0546
+      fatigue_limit_mpa: 0.1309
+      elongation_percent: 0.1309
+      poissons_ratio: 0.0091
+      impact_toughness_jcm2: 0.2836
+      breaking_stress_mpa: 0.0455
+      flexural_strength_mpa: 0.0545
+      density: 0.0727
+      torsional_strength_mpa: 0.0727
+      thermal_resistance_c: 0.0273
+      thermal_conductivity_wt_mK: 0.0273
+
+    # FL2/down: Концевой фланец: ударные нагрузки и коллизии (impact 0.26)
+    "FL2_down":
+      tensile_strength_mpa: 0.1111
+      young_modulus_gpa: 0.0667
+      fatigue_limit_mpa: 0.1067
+      elongation_percent: 0.1067
+      poissons_ratio: 0.0111
+      impact_toughness_jcm2: 0.2311
+      breaking_stress_mpa: 0.0555
+      flexural_strength_mpa: 0.0667
+      density: 0.0889
+      torsional_strength_mpa: 0.0889
+      thermal_resistance_c: 0.0333
+      thermal_conductivity_wt_mK: 0.0333
+
+    # FL2/swap: Концевой фланец: ударные нагрузки и коллизии (impact 0.26)
+    "FL2_swap":
+      tensile_strength_mpa: 0.1000
+      young_modulus_gpa: 0.0600
+      fatigue_limit_mpa: 0.2600
+      elongation_percent: 0.1200
+      poissons_ratio: 0.0100
+      impact_toughness_jcm2: 0.1200
+      breaking_stress_mpa: 0.0500
+      flexural_strength_mpa: 0.0600
+      density: 0.0800
+      torsional_strength_mpa: 0.0800
+      thermal_resistance_c: 0.0300
+      thermal_conductivity_wt_mK: 0.0300
+
+    # FL2/noise1: Концевой фланец: ударные нагрузки и коллизии (impact 0.26)
+    "FL2_noise1":
+      tensile_strength_mpa: 0.1069
+      young_modulus_gpa: 0.0528
+      fatigue_limit_mpa: 0.1148
+      elongation_percent: 0.1129
+      poissons_ratio: 0.0110
+      impact_toughness_jcm2: 0.2808
+      breaking_stress_mpa: 0.0573
+      flexural_strength_mpa: 0.0539
+      density: 0.0801
+      torsional_strength_mpa: 0.0705
+      thermal_resistance_c: 0.0282
+      thermal_conductivity_wt_mK: 0.0308
+
+    # FL2/noise2: Концевой фланец: ударные нагрузки и коллизии (impact 0.26)
+    "FL2_noise2":
+      tensile_strength_mpa: 0.0861
+      young_modulus_gpa: 0.0547
+      fatigue_limit_mpa: 0.1258
+      elongation_percent: 0.1220
+      poissons_ratio: 0.0092
+      impact_toughness_jcm2: 0.2678
+      breaking_stress_mpa: 0.0548
+      flexural_strength_mpa: 0.0513
+      density: 0.0876
+      torsional_strength_mpa: 0.0850
+      thermal_resistance_c: 0.0287
+      thermal_conductivity_wt_mK: 0.0270
+
+    # FL2/noise3: Концевой фланец: ударные нагрузки и коллизии (impact 0.26)
+    "FL2_noise3":
+      tensile_strength_mpa: 0.1125
+      young_modulus_gpa: 0.0564
+      fatigue_limit_mpa: 0.1042
+      elongation_percent: 0.1043
+      poissons_ratio: 0.0109
+      impact_toughness_jcm2: 0.2652
+      breaking_stress_mpa: 0.0540
+      flexural_strength_mpa: 0.0634
+      density: 0.0800
+      torsional_strength_mpa: 0.0904
+      thermal_resistance_c: 0.0286
+      thermal_conductivity_wt_mK: 0.0301
+
+    # FL3/base: Концевой фланец: термонагруженный (thermal 0.26 + 0.16)
+    "FL3_base":
+      tensile_strength_mpa: 0.1000
+      young_modulus_gpa: 0.0800
+      fatigue_limit_mpa: 0.0600
+      elongation_percent: 0.0300
+      poissons_ratio: 0.0100
+      impact_toughness_jcm2: 0.0400
+      breaking_stress_mpa: 0.0600
+      flexural_strength_mpa: 0.0600
+      density: 0.0800
+      torsional_strength_mpa: 0.0600
+      thermal_resistance_c: 0.2600
+      thermal_conductivity_wt_mK: 0.1600
+
+    # FL3/up: Концевой фланец: термонагруженный (thermal 0.26 + 0.16)
+    "FL3_up":
+      tensile_strength_mpa: 0.1087
+      young_modulus_gpa: 0.0725
+      fatigue_limit_mpa: 0.0544
+      elongation_percent: 0.0272
+      poissons_ratio: 0.0091
+      impact_toughness_jcm2: 0.0362
+      breaking_stress_mpa: 0.0543
+      flexural_strength_mpa: 0.0543
+      density: 0.0725
+      torsional_strength_mpa: 0.0543
+      thermal_resistance_c: 0.2826
+      thermal_conductivity_wt_mK: 0.1739
+
+    # FL3/down: Концевой фланец: термонагруженный (thermal 0.26 + 0.16)
+    "FL3_down":
+      tensile_strength_mpa: 0.0893
+      young_modulus_gpa: 0.0893
+      fatigue_limit_mpa: 0.0670
+      elongation_percent: 0.0335
+      poissons_ratio: 0.0111
+      impact_toughness_jcm2: 0.0446
+      breaking_stress_mpa: 0.0670
+      flexural_strength_mpa: 0.0670
+      density: 0.0893
+      torsional_strength_mpa: 0.0670
+      thermal_resistance_c: 0.2321
+      thermal_conductivity_wt_mK: 0.1428
+
+    # FL3/swap: Концевой фланец: термонагруженный (thermal 0.26 + 0.16)
+    "FL3_swap":
+      tensile_strength_mpa: 0.1000
+      young_modulus_gpa: 0.0800
+      fatigue_limit_mpa: 0.0600
+      elongation_percent: 0.0300
+      poissons_ratio: 0.0100
+      impact_toughness_jcm2: 0.0400
+      breaking_stress_mpa: 0.0600
+      flexural_strength_mpa: 0.0600
+      density: 0.0800
+      torsional_strength_mpa: 0.0600
+      thermal_resistance_c: 0.1600
+      thermal_conductivity_wt_mK: 0.2600
+
+    # FL3/noise1: Концевой фланец: термонагруженный (thermal 0.26 + 0.16)
+    "FL3_noise1":
+      tensile_strength_mpa: 0.1089
+      young_modulus_gpa: 0.0717
+      fatigue_limit_mpa: 0.0585
+      elongation_percent: 0.0288
+      poissons_ratio: 0.0112
+      impact_toughness_jcm2: 0.0440
+      breaking_stress_mpa: 0.0701
+      flexural_strength_mpa: 0.0549
+      density: 0.0817
+      torsional_strength_mpa: 0.0539
+      thermal_resistance_c: 0.2488
+      thermal_conductivity_wt_mK: 0.1675
+
+    # FL3/noise2: Концевой фланец: термонагруженный (thermal 0.26 + 0.16)
+    "FL3_noise2":
+      tensile_strength_mpa: 0.0893
+      young_modulus_gpa: 0.0758
+      fatigue_limit_mpa: 0.0653
+      elongation_percent: 0.0316
+      poissons_ratio: 0.0095
+      impact_toughness_jcm2: 0.0428
+      breaking_stress_mpa: 0.0683
+      flexural_strength_mpa: 0.0532
+      density: 0.0909
+      torsional_strength_mpa: 0.0662
+      thermal_resistance_c: 0.2577
+      thermal_conductivity_wt_mK: 0.1494
+
+    # FL3/noise3: Концевой фланец: термонагруженный (thermal 0.26 + 0.16)
+    "FL3_noise3":
+      tensile_strength_mpa: 0.1122
+      young_modulus_gpa: 0.0751
+      fatigue_limit_mpa: 0.0520
+      elongation_percent: 0.0260
+      poissons_ratio: 0.0109
+      impact_toughness_jcm2: 0.0407
+      breaking_stress_mpa: 0.0647
+      flexural_strength_mpa: 0.0633
+      density: 0.0798
+      torsional_strength_mpa: 0.0676
+      thermal_resistance_c: 0.2473
+      thermal_conductivity_wt_mK: 0.1604
+
+    # LK1M/base: Звено: умеренный акцент на лёгкость (density 0.20)
+    "LK1M_base":
+      tensile_strength_mpa: 0.0900
+      young_modulus_gpa: 0.1600
+      fatigue_limit_mpa: 0.0900
+      elongation_percent: 0.0400
+      poissons_ratio: 0.0300
+      impact_toughness_jcm2: 0.0600
+      breaking_stress_mpa: 0.0700
+      flexural_strength_mpa: 0.0900
+      density: 0.2000
+      torsional_strength_mpa: 0.0700
+      thermal_resistance_c: 0.0500
+      thermal_conductivity_wt_mK: 0.0500
+
+    # LK1M/up: Звено: умеренный акцент на лёгкость (density 0.20)
+    "LK1M_up":
+      tensile_strength_mpa: 0.0991
+      young_modulus_gpa: 0.1761
+      fatigue_limit_mpa: 0.0826
+      elongation_percent: 0.0367
+      poissons_ratio: 0.0275
+      impact_toughness_jcm2: 0.0550
+      breaking_stress_mpa: 0.0642
+      flexural_strength_mpa: 0.0826
+      density: 0.2202
+      torsional_strength_mpa: 0.0642
+      thermal_resistance_c: 0.0459
+      thermal_conductivity_wt_mK: 0.0459
+
+    # LK1M/down: Звено: умеренный акцент на лёгкость (density 0.20)
+    "LK1M_down":
+      tensile_strength_mpa: 0.0791
+      young_modulus_gpa: 0.1407
+      fatigue_limit_mpa: 0.0989
+      elongation_percent: 0.0440
+      poissons_ratio: 0.0330
+      impact_toughness_jcm2: 0.0659
+      breaking_stress_mpa: 0.0769
+      flexural_strength_mpa: 0.0989
+      density: 0.1758
+      torsional_strength_mpa: 0.0769
+      thermal_resistance_c: 0.0550
+      thermal_conductivity_wt_mK: 0.0549
+
+    # LK1M/swap: Звено: умеренный акцент на лёгкость (density 0.20)
+    "LK1M_swap":
+      tensile_strength_mpa: 0.0900
+      young_modulus_gpa: 0.2000
+      fatigue_limit_mpa: 0.0900
+      elongation_percent: 0.0400
+      poissons_ratio: 0.0300
+      impact_toughness_jcm2: 0.0600
+      breaking_stress_mpa: 0.0700
+      flexural_strength_mpa: 0.0900
+      density: 0.1600
+      torsional_strength_mpa: 0.0700
+      thermal_resistance_c: 0.0500
+      thermal_conductivity_wt_mK: 0.0500
+
+    # LK1M/noise1: Звено: умеренный акцент на лёгкость (density 0.20)
+    "LK1M_noise1":
+      tensile_strength_mpa: 0.0982
+      young_modulus_gpa: 0.1436
+      fatigue_limit_mpa: 0.0879
+      elongation_percent: 0.0384
+      poissons_ratio: 0.0336
+      impact_toughness_jcm2: 0.0661
+      breaking_stress_mpa: 0.0819
+      flexural_strength_mpa: 0.0825
+      density: 0.2045
+      torsional_strength_mpa: 0.0630
+      thermal_resistance_c: 0.0479
+      thermal_conductivity_wt_mK: 0.0524
+
+    # LK1M/noise2: Звено: умеренный акцент на лёгкость (density 0.20)
+    "LK1M_noise2":
+      tensile_strength_mpa: 0.0784
+      young_modulus_gpa: 0.1478
+      fatigue_limit_mpa: 0.0955
+      elongation_percent: 0.0412
+      poissons_ratio: 0.0279
+      impact_toughness_jcm2: 0.0626
+      breaking_stress_mpa: 0.0777
+      flexural_strength_mpa: 0.0779
+      density: 0.2218
+      torsional_strength_mpa: 0.0753
+      thermal_resistance_c: 0.0484
+      thermal_conductivity_wt_mK: 0.0455
+
+    # LK1M/noise3: Звено: умеренный акцент на лёгкость (density 0.20)
+    "LK1M_noise3":
+      tensile_strength_mpa: 0.1006
+      young_modulus_gpa: 0.1496
+      fatigue_limit_mpa: 0.0776
+      elongation_percent: 0.0346
+      poissons_ratio: 0.0326
+      impact_toughness_jcm2: 0.0608
+      breaking_stress_mpa: 0.0751
+      flexural_strength_mpa: 0.0946
+      density: 0.1987
+      torsional_strength_mpa: 0.0786
+      thermal_resistance_c: 0.0473
+      thermal_conductivity_wt_mK: 0.0499
+
+    # FL2M/base: Концевой фланец: умеренный акцент на удар (impact 0.17)
+    "FL2M_base":
+      tensile_strength_mpa: 0.1000
+      young_modulus_gpa: 0.0800
+      fatigue_limit_mpa: 0.1000
+      elongation_percent: 0.0800
+      poissons_ratio: 0.0300
+      impact_toughness_jcm2: 0.1700
+      breaking_stress_mpa: 0.0700
+      flexural_strength_mpa: 0.0800
+      density: 0.0900
+      torsional_strength_mpa: 0.0800
+      thermal_resistance_c: 0.0600
+      thermal_conductivity_wt_mK: 0.0600
+
+    # FL2M/up: Концевой фланец: умеренный акцент на удар (impact 0.17)
+    "FL2M_up":
+      tensile_strength_mpa: 0.1117
+      young_modulus_gpa: 0.0745
+      fatigue_limit_mpa: 0.1117
+      elongation_percent: 0.0745
+      poissons_ratio: 0.0279
+      impact_toughness_jcm2: 0.1899
+      breaking_stress_mpa: 0.0652
+      flexural_strength_mpa: 0.0745
+      density: 0.0838
+      torsional_strength_mpa: 0.0745
+      thermal_resistance_c: 0.0559
+      thermal_conductivity_wt_mK: 0.0559
+
+    # FL2M/down: Концевой фланец: умеренный акцент на удар (impact 0.17)
+    "FL2M_down":
+      tensile_strength_mpa: 0.0864
+      young_modulus_gpa: 0.0864
+      fatigue_limit_mpa: 0.0864
+      elongation_percent: 0.0864
+      poissons_ratio: 0.0324
+      impact_toughness_jcm2: 0.1468
+      breaking_stress_mpa: 0.0756
+      flexural_strength_mpa: 0.0864
+      density: 0.0972
+      torsional_strength_mpa: 0.0864
+      thermal_resistance_c: 0.0648
+      thermal_conductivity_wt_mK: 0.0648
+
+    # FL2M/swap: Концевой фланец: умеренный акцент на удар (impact 0.17)
+    "FL2M_swap":
+      tensile_strength_mpa: 0.1700
+      young_modulus_gpa: 0.0800
+      fatigue_limit_mpa: 0.1000
+      elongation_percent: 0.0800
+      poissons_ratio: 0.0300
+      impact_toughness_jcm2: 0.1000
+      breaking_stress_mpa: 0.0700
+      flexural_strength_mpa: 0.0800
+      density: 0.0900
+      torsional_strength_mpa: 0.0800
+      thermal_resistance_c: 0.0600
+      thermal_conductivity_wt_mK: 0.0600
+
+    # FL2M/noise1: Концевой фланец: умеренный акцент на удар (impact 0.17)
+    "FL2M_noise1":
+      tensile_strength_mpa: 0.1073
+      young_modulus_gpa: 0.0707
+      fatigue_limit_mpa: 0.0961
+      elongation_percent: 0.0756
+      poissons_ratio: 0.0331
+      impact_toughness_jcm2: 0.1845
+      breaking_stress_mpa: 0.0806
+      flexural_strength_mpa: 0.0722
+      density: 0.0906
+      torsional_strength_mpa: 0.0708
+      thermal_resistance_c: 0.0566
+      thermal_conductivity_wt_mK: 0.0619
+
+    # FL2M/noise2: Концевой фланец: умеренный акцент на удар (impact 0.17)
+    "FL2M_noise2":
+      tensile_strength_mpa: 0.0871
+      young_modulus_gpa: 0.0739
+      fatigue_limit_mpa: 0.1061
+      elongation_percent: 0.0823
+      poissons_ratio: 0.0279
+      impact_toughness_jcm2: 0.1773
+      breaking_stress_mpa: 0.0777
+      flexural_strength_mpa: 0.0692
+      density: 0.0998
+      torsional_strength_mpa: 0.0861
+      thermal_resistance_c: 0.0580
+      thermal_conductivity_wt_mK: 0.0546
+
+    # FL2M/noise3: Концевой фланец: умеренный акцент на удар (impact 0.17)
+    "FL2M_noise3":
+      tensile_strength_mpa: 0.1116
+      young_modulus_gpa: 0.0746
+      fatigue_limit_mpa: 0.0861
+      elongation_percent: 0.0690
+      poissons_ratio: 0.0325
+      impact_toughness_jcm2: 0.1720
+      breaking_stress_mpa: 0.0750
+      flexural_strength_mpa: 0.0839
+      density: 0.0892
+      torsional_strength_mpa: 0.0896
+      thermal_resistance_c: 0.0567
+      thermal_conductivity_wt_mK: 0.0598
 
 usable_as_links_frame:
   requirements:
-    tensile_strength_mpa: max
+    # 1. Масса и инерция
+    density: min
+
+    # 2. Жёсткость и упругие свойства
     young_modulus_gpa: max
-    fatigue_limit_mpa: max
-    elongation_percent: max
     poissons_ratio: min
-    impact_toughness_jcm2: max
+
+    # 3. Прочностные характеристики (статические и динамические)
+    tensile_strength_mpa: max
     breaking_stress_mpa: max
     flexural_strength_mpa: max
-    density: min
     torsional_strength_mpa: max
+    fatigue_limit_mpa: max
+
+    # 4. Деформативность и ударная стойкость
+    elongation_percent: max
+    impact_toughness_jcm2: max
+
+    # 5. Теплофизические параметры
     thermal_resistance_c: min
     thermal_conductivity_wt_mK: min
 
   test_cases:
+    "EQ_base":
+      tensile_strength_mpa: 0.0834
+      young_modulus_gpa: 0.0834
+      fatigue_limit_mpa: 0.0834
+      elongation_percent: 0.0834
+      poissons_ratio: 0.0833
+      impact_toughness_jcm2: 0.0833
+      breaking_stress_mpa: 0.0833
+      flexural_strength_mpa: 0.0833
+      density: 0.0833
+      torsional_strength_mpa: 0.0833
+      thermal_resistance_c: 0.0833
+      thermal_conductivity_wt_mK: 0.0833
+
+    # EQ/noise1: Равные веса (нейтральная точка отсчёта)
+    "EQ_noise1":
+      tensile_strength_mpa: 0.0897
+      young_modulus_gpa: 0.0739
+      fatigue_limit_mpa: 0.0803
+      elongation_percent: 0.0790
+      poissons_ratio: 0.0921
+      impact_toughness_jcm2: 0.0906
+      breaking_stress_mpa: 0.0961
+      flexural_strength_mpa: 0.0754
+      density: 0.0840
+      torsional_strength_mpa: 0.0739
+      thermal_resistance_c: 0.0788
+      thermal_conductivity_wt_mK: 0.0862
+
+    # EQ/noise2: Равные веса (нейтральная точка отсчёта)
+    "EQ_noise2":
+      tensile_strength_mpa: 0.0733
+      young_modulus_gpa: 0.0777
+      fatigue_limit_mpa: 0.0893
+      elongation_percent: 0.0866
+      poissons_ratio: 0.0782
+      impact_toughness_jcm2: 0.0876
+      breaking_stress_mpa: 0.0933
+      flexural_strength_mpa: 0.0727
+      density: 0.0932
+      torsional_strength_mpa: 0.0904
+      thermal_resistance_c: 0.0812
+      thermal_conductivity_wt_mK: 0.0765
+
+    # EQ/noise3: Равные веса (нейтральная точка отсчёта)
+    "EQ_noise3":
+      tensile_strength_mpa: 0.0927
+      young_modulus_gpa: 0.0775
+      fatigue_limit_mpa: 0.0716
+      elongation_percent: 0.0717
+      poissons_ratio: 0.0899
+      impact_toughness_jcm2: 0.0840
+      breaking_stress_mpa: 0.0890
+      flexural_strength_mpa: 0.0871
+      density: 0.0823
+      torsional_strength_mpa: 0.0930
+      thermal_resistance_c: 0.0785
+      thermal_conductivity_wt_mK: 0.0827
+
+    # TC1/base: Динамичное звено, акцент на лёгкость (density 0.38)
+    "TC1_base":
+      tensile_strength_mpa: 0.0800
+      young_modulus_gpa: 0.2200
+      fatigue_limit_mpa: 0.0800
+      elongation_percent: 0.0200
+      poissons_ratio: 0.0100
+      impact_toughness_jcm2: 0.0300
+      breaking_stress_mpa: 0.0400
+      flexural_strength_mpa: 0.0500
+      density: 0.3800
+      torsional_strength_mpa: 0.0400
+      thermal_resistance_c: 0.0250
+      thermal_conductivity_wt_mK: 0.0250
+
+    # TC1/up: Динамичное звено, акцент на лёгкость (density 0.38)
+    "TC1_up":
+      tensile_strength_mpa: 0.0845
+      young_modulus_gpa: 0.2324
+      fatigue_limit_mpa: 0.0705
+      elongation_percent: 0.0176
+      poissons_ratio: 0.0088
+      impact_toughness_jcm2: 0.0264
+      breaking_stress_mpa: 0.0352
+      flexural_strength_mpa: 0.0440
+      density: 0.4014
+      torsional_strength_mpa: 0.0352
+      thermal_resistance_c: 0.0220
+      thermal_conductivity_wt_mK: 0.0220
+
+    # TC1/down: Динамичное звено, акцент на лёгкость (density 0.38)
+    "TC1_down":
+      tensile_strength_mpa: 0.0741
+      young_modulus_gpa: 0.2037
+      fatigue_limit_mpa: 0.0926
+      elongation_percent: 0.0231
+      poissons_ratio: 0.0116
+      impact_toughness_jcm2: 0.0347
+      breaking_stress_mpa: 0.0463
+      flexural_strength_mpa: 0.0579
+      density: 0.3519
+      torsional_strength_mpa: 0.0463
+      thermal_resistance_c: 0.0289
+      thermal_conductivity_wt_mK: 0.0289
+
+    # TC1/swap: Динамичное звено, акцент на лёгкость (density 0.38)
+    "TC1_swap":
+      tensile_strength_mpa: 0.0800
+      young_modulus_gpa: 0.3800
+      fatigue_limit_mpa: 0.0800
+      elongation_percent: 0.0200
+      poissons_ratio: 0.0100
+      impact_toughness_jcm2: 0.0300
+      breaking_stress_mpa: 0.0400
+      flexural_strength_mpa: 0.0500
+      density: 0.2200
+      torsional_strength_mpa: 0.0400
+      thermal_resistance_c: 0.0250
+      thermal_conductivity_wt_mK: 0.0250
+
+    # TC1/noise1: Динамичное звено, акцент на лёгкость (density 0.38)
+    "TC1_noise1":
+      tensile_strength_mpa: 0.0878
+      young_modulus_gpa: 0.1988
+      fatigue_limit_mpa: 0.0786
+      elongation_percent: 0.0193
+      poissons_ratio: 0.0113
+      impact_toughness_jcm2: 0.0333
+      breaking_stress_mpa: 0.0471
+      flexural_strength_mpa: 0.0461
+      density: 0.3910
+      torsional_strength_mpa: 0.0362
+      thermal_resistance_c: 0.0241
+      thermal_conductivity_wt_mK: 0.0264
+
+    # TC1/noise2: Динамичное звено, акцент на лёгкость (density 0.38)
+    "TC1_noise2":
+      tensile_strength_mpa: 0.0685
+      young_modulus_gpa: 0.1997
+      fatigue_limit_mpa: 0.0834
+      elongation_percent: 0.0202
+      poissons_ratio: 0.0091
+      impact_toughness_jcm2: 0.0307
+      breaking_stress_mpa: 0.0436
+      flexural_strength_mpa: 0.0425
+      density: 0.4139
+      torsional_strength_mpa: 0.0423
+      thermal_resistance_c: 0.0237
+      thermal_conductivity_wt_mK: 0.0224
+
+    # TC1/noise3: Динамичное звено, акцент на лёгкость (density 0.38)
+    "TC1_noise3":
+      tensile_strength_mpa: 0.0904
+      young_modulus_gpa: 0.2079
+      fatigue_limit_mpa: 0.0698
+      elongation_percent: 0.0175
+      poissons_ratio: 0.0110
+      impact_toughness_jcm2: 0.0307
+      breaking_stress_mpa: 0.0434
+      flexural_strength_mpa: 0.0531
+      density: 0.3817
+      torsional_strength_mpa: 0.0454
+      thermal_resistance_c: 0.0239
+      thermal_conductivity_wt_mK: 0.0252
+
     # TC2/base: Силовое звено, комплексная прочность
     "TC2_base":
       tensile_strength_mpa: 0.2200
@@ -246,3 +1138,1125 @@ usable_as_links_frame:
       torsional_strength_mpa: 0.0500
       thermal_resistance_c: 0.0250
       thermal_conductivity_wt_mK: 0.0250
+
+    # TC3/up: Ударно-нагруженное звено (impact 0.30)
+    "TC3_up":
+      tensile_strength_mpa: 0.0902
+      young_modulus_gpa: 0.0541
+      fatigue_limit_mpa: 0.1300
+      elongation_percent: 0.1300
+      poissons_ratio: 0.0090
+      impact_toughness_jcm2: 0.3249
+      breaking_stress_mpa: 0.0361
+      flexural_strength_mpa: 0.0451
+      density: 0.0903
+      torsional_strength_mpa: 0.0451
+      thermal_resistance_c: 0.0226
+      thermal_conductivity_wt_mK: 0.0226
+
+    # TC3/down: Ударно-нагруженное звено (impact 0.30)
+    "TC3_down":
+      tensile_strength_mpa: 0.1121
+      young_modulus_gpa: 0.0673
+      fatigue_limit_mpa: 0.1076
+      elongation_percent: 0.1076
+      poissons_ratio: 0.0112
+      impact_toughness_jcm2: 0.2691
+      breaking_stress_mpa: 0.0448
+      flexural_strength_mpa: 0.0561
+      density: 0.1121
+      torsional_strength_mpa: 0.0561
+      thermal_resistance_c: 0.0280
+      thermal_conductivity_wt_mK: 0.0280
+
+    # TC3/swap: Ударно-нагруженное звено (impact 0.30)
+    "TC3_swap":
+      tensile_strength_mpa: 0.1000
+      young_modulus_gpa: 0.0600
+      fatigue_limit_mpa: 0.3000
+      elongation_percent: 0.1200
+      poissons_ratio: 0.0100
+      impact_toughness_jcm2: 0.1200
+      breaking_stress_mpa: 0.0400
+      flexural_strength_mpa: 0.0500
+      density: 0.1000
+      torsional_strength_mpa: 0.0500
+      thermal_resistance_c: 0.0250
+      thermal_conductivity_wt_mK: 0.0250
+
+    # TC3/noise1: Ударно-нагруженное звено (impact 0.30)
+    "TC3_noise1":
+      tensile_strength_mpa: 0.1062
+      young_modulus_gpa: 0.0524
+      fatigue_limit_mpa: 0.1140
+      elongation_percent: 0.1121
+      poissons_ratio: 0.0109
+      impact_toughness_jcm2: 0.3220
+      breaking_stress_mpa: 0.0456
+      flexural_strength_mpa: 0.0447
+      density: 0.0995
+      torsional_strength_mpa: 0.0438
+      thermal_resistance_c: 0.0233
+      thermal_conductivity_wt_mK: 0.0255
+
+    # TC3/noise2: Ударно-нагруженное звено (impact 0.30)
+    "TC3_noise2":
+      tensile_strength_mpa: 0.0859
+      young_modulus_gpa: 0.0546
+      fatigue_limit_mpa: 0.1255
+      elongation_percent: 0.1217
+      poissons_ratio: 0.0092
+      impact_toughness_jcm2: 0.3083
+      breaking_stress_mpa: 0.0437
+      flexural_strength_mpa: 0.0426
+      density: 0.1093
+      torsional_strength_mpa: 0.0530
+      thermal_resistance_c: 0.0238
+      thermal_conductivity_wt_mK: 0.0224
+
+    # TC3/noise3: Ударно-нагруженное звено (impact 0.30)
+    "TC3_noise3":
+      tensile_strength_mpa: 0.1129
+      young_modulus_gpa: 0.0567
+      fatigue_limit_mpa: 0.1046
+      elongation_percent: 0.1048
+      poissons_ratio: 0.0110
+      impact_toughness_jcm2: 0.3073
+      breaking_stress_mpa: 0.0434
+      flexural_strength_mpa: 0.0531
+      density: 0.1004
+      torsional_strength_mpa: 0.0567
+      thermal_resistance_c: 0.0239
+      thermal_conductivity_wt_mK: 0.0252
+
+    # TC4/base: Термонагруженное звено (thermal 0.36 + 0.25)
+    "TC4_base":
+      tensile_strength_mpa: 0.0600
+      young_modulus_gpa: 0.0500
+      fatigue_limit_mpa: 0.0400
+      elongation_percent: 0.0150
+      poissons_ratio: 0.0100
+      impact_toughness_jcm2: 0.0200
+      breaking_stress_mpa: 0.0400
+      flexural_strength_mpa: 0.0400
+      density: 0.0800
+      torsional_strength_mpa: 0.0350
+      thermal_resistance_c: 0.3600
+      thermal_conductivity_wt_mK: 0.2500
+
+    # TC4/up: Термонагруженное звено (thermal 0.36 + 0.25)
+    "TC4_up":
+      tensile_strength_mpa: 0.0527
+      young_modulus_gpa: 0.0439
+      fatigue_limit_mpa: 0.0352
+      elongation_percent: 0.0132
+      poissons_ratio: 0.0088
+      impact_toughness_jcm2: 0.0176
+      breaking_stress_mpa: 0.0351
+      flexural_strength_mpa: 0.0351
+      density: 0.0844
+      torsional_strength_mpa: 0.0308
+      thermal_resistance_c: 0.3796
+      thermal_conductivity_wt_mK: 0.2636
+
+    # TC4/down: Термонагруженное звено (thermal 0.36 + 0.25)
+    "TC4_down":
+      tensile_strength_mpa: 0.0696
+      young_modulus_gpa: 0.0580
+      fatigue_limit_mpa: 0.0464
+      elongation_percent: 0.0174
+      poissons_ratio: 0.0116
+      impact_toughness_jcm2: 0.0232
+      breaking_stress_mpa: 0.0464
+      flexural_strength_mpa: 0.0464
+      density: 0.0743
+      torsional_strength_mpa: 0.0406
+      thermal_resistance_c: 0.3341
+      thermal_conductivity_wt_mK: 0.2320
+
+    # TC4/swap: Термонагруженное звено (thermal 0.36 + 0.25)
+    "TC4_swap":
+      tensile_strength_mpa: 0.0600
+      young_modulus_gpa: 0.0500
+      fatigue_limit_mpa: 0.0400
+      elongation_percent: 0.0150
+      poissons_ratio: 0.0100
+      impact_toughness_jcm2: 0.0200
+      breaking_stress_mpa: 0.0400
+      flexural_strength_mpa: 0.0400
+      density: 0.0800
+      torsional_strength_mpa: 0.0350
+      thermal_resistance_c: 0.2500
+      thermal_conductivity_wt_mK: 0.3600
+
+    # TC4/noise1: Термонагруженное звено (thermal 0.36 + 0.25)
+    "TC4_noise1":
+      tensile_strength_mpa: 0.0654
+      young_modulus_gpa: 0.0448
+      fatigue_limit_mpa: 0.0390
+      elongation_percent: 0.0144
+      poissons_ratio: 0.0112
+      impact_toughness_jcm2: 0.0220
+      breaking_stress_mpa: 0.0468
+      flexural_strength_mpa: 0.0367
+      density: 0.0817
+      torsional_strength_mpa: 0.0314
+      thermal_resistance_c: 0.3447
+      thermal_conductivity_wt_mK: 0.2619
+
+    # TC4/noise2: Термонагруженное звено (thermal 0.36 + 0.25)
+    "TC4_noise2":
+      tensile_strength_mpa: 0.0540
+      young_modulus_gpa: 0.0477
+      fatigue_limit_mpa: 0.0439
+      elongation_percent: 0.0160
+      poissons_ratio: 0.0096
+      impact_toughness_jcm2: 0.0215
+      breaking_stress_mpa: 0.0459
+      flexural_strength_mpa: 0.0358
+      density: 0.0917
+      torsional_strength_mpa: 0.0389
+      thermal_resistance_c: 0.3597
+      thermal_conductivity_wt_mK: 0.2353
+
+    # TC4/noise3: Термонагруженное звено (thermal 0.36 + 0.25)
+    "TC4_noise3":
+      tensile_strength_mpa: 0.0680
+      young_modulus_gpa: 0.0474
+      fatigue_limit_mpa: 0.0350
+      elongation_percent: 0.0131
+      poissons_ratio: 0.0110
+      impact_toughness_jcm2: 0.0205
+      breaking_stress_mpa: 0.0435
+      flexural_strength_mpa: 0.0426
+      density: 0.0806
+      torsional_strength_mpa: 0.0398
+      thermal_resistance_c: 0.3456
+      thermal_conductivity_wt_mK: 0.2529
+
+    # TC1M/base: Динамичное звено, умеренный акцент на лёгкость (density 0.22)
+    "TC1M_base":
+      tensile_strength_mpa: 0.0900
+      young_modulus_gpa: 0.1500
+      fatigue_limit_mpa: 0.0900
+      elongation_percent: 0.0400
+      poissons_ratio: 0.0300
+      impact_toughness_jcm2: 0.0600
+      breaking_stress_mpa: 0.0700
+      flexural_strength_mpa: 0.0800
+      density: 0.2200
+      torsional_strength_mpa: 0.0700
+      thermal_resistance_c: 0.0500
+      thermal_conductivity_wt_mK: 0.0500
+
+    # TC1M/up: Динамичное звено, умеренный акцент на лёгкость (density 0.22)
+    "TC1M_up":
+      tensile_strength_mpa: 0.0989
+      young_modulus_gpa: 0.1648
+      fatigue_limit_mpa: 0.0824
+      elongation_percent: 0.0366
+      poissons_ratio: 0.0275
+      impact_toughness_jcm2: 0.0549
+      breaking_stress_mpa: 0.0641
+      flexural_strength_mpa: 0.0733
+      density: 0.2418
+      torsional_strength_mpa: 0.0641
+      thermal_resistance_c: 0.0458
+      thermal_conductivity_wt_mK: 0.0458
+
+    # TC1M/down: Динамичное звено, умеренный акцент на лёгкость (density 0.22)
+    "TC1M_down":
+      tensile_strength_mpa: 0.0793
+      young_modulus_gpa: 0.1322
+      fatigue_limit_mpa: 0.0991
+      elongation_percent: 0.0440
+      poissons_ratio: 0.0330
+      impact_toughness_jcm2: 0.0661
+      breaking_stress_mpa: 0.0771
+      flexural_strength_mpa: 0.0881
+      density: 0.1938
+      torsional_strength_mpa: 0.0771
+      thermal_resistance_c: 0.0551
+      thermal_conductivity_wt_mK: 0.0551
+
+    # TC1M/swap: Динамичное звено, умеренный акцент на лёгкость (density 0.22)
+    "TC1M_swap":
+      tensile_strength_mpa: 0.0900
+      young_modulus_gpa: 0.2200
+      fatigue_limit_mpa: 0.0900
+      elongation_percent: 0.0400
+      poissons_ratio: 0.0300
+      impact_toughness_jcm2: 0.0600
+      breaking_stress_mpa: 0.0700
+      flexural_strength_mpa: 0.0800
+      density: 0.1500
+      torsional_strength_mpa: 0.0700
+      thermal_resistance_c: 0.0500
+      thermal_conductivity_wt_mK: 0.0500
+
+    # TC1M/noise1: Динамичное звено, умеренный акцент на лёгкость (density 0.22)
+    "TC1M_noise1":
+      tensile_strength_mpa: 0.0979
+      young_modulus_gpa: 0.1343
+      fatigue_limit_mpa: 0.0877
+      elongation_percent: 0.0383
+      poissons_ratio: 0.0336
+      impact_toughness_jcm2: 0.0660
+      breaking_stress_mpa: 0.0817
+      flexural_strength_mpa: 0.0732
+      density: 0.2244
+      torsional_strength_mpa: 0.0628
+      thermal_resistance_c: 0.0478
+      thermal_conductivity_wt_mK: 0.0523
+
+    # TC1M/noise2: Динамичное звено, умеренный акцент на лёгкость (density 0.22)
+    "TC1M_noise2":
+      tensile_strength_mpa: 0.0781
+      young_modulus_gpa: 0.1380
+      fatigue_limit_mpa: 0.0951
+      elongation_percent: 0.0410
+      poissons_ratio: 0.0278
+      impact_toughness_jcm2: 0.0623
+      breaking_stress_mpa: 0.0774
+      flexural_strength_mpa: 0.0689
+      density: 0.2429
+      torsional_strength_mpa: 0.0750
+      thermal_resistance_c: 0.0482
+      thermal_conductivity_wt_mK: 0.0453
+
+    # TC1M/noise3: Динамичное звено, умеренный акцент на лёгкость (density 0.22)
+    "TC1M_noise3":
+      tensile_strength_mpa: 0.1006
+      young_modulus_gpa: 0.1402
+      fatigue_limit_mpa: 0.0776
+      elongation_percent: 0.0346
+      poissons_ratio: 0.0326
+      impact_toughness_jcm2: 0.0608
+      breaking_stress_mpa: 0.0751
+      flexural_strength_mpa: 0.0840
+      density: 0.2186
+      torsional_strength_mpa: 0.0786
+      thermal_resistance_c: 0.0474
+      thermal_conductivity_wt_mK: 0.0499
+
+    # TC4M/base: Термонагруженное звено, умеренный акцент (thermal 0.20 + 0.15)
+    "TC4M_base":
+      tensile_strength_mpa: 0.0900
+      young_modulus_gpa: 0.0800
+      fatigue_limit_mpa: 0.0700
+      elongation_percent: 0.0400
+      poissons_ratio: 0.0300
+      impact_toughness_jcm2: 0.0500
+      breaking_stress_mpa: 0.0700
+      flexural_strength_mpa: 0.0700
+      density: 0.1000
+      torsional_strength_mpa: 0.0500
+      thermal_resistance_c: 0.2000
+      thermal_conductivity_wt_mK: 0.1500
+
+    # TC4M/up: Термонагруженное звено, умеренный акцент (thermal 0.20 + 0.15)
+    "TC4M_up":
+      tensile_strength_mpa: 0.0826
+      young_modulus_gpa: 0.0734
+      fatigue_limit_mpa: 0.0642
+      elongation_percent: 0.0367
+      poissons_ratio: 0.0275
+      impact_toughness_jcm2: 0.0459
+      breaking_stress_mpa: 0.0642
+      flexural_strength_mpa: 0.0642
+      density: 0.1101
+      torsional_strength_mpa: 0.0459
+      thermal_resistance_c: 0.2202
+      thermal_conductivity_wt_mK: 0.1651
+
+    # TC4M/down: Термонагруженное звено, умеренный акцент (thermal 0.20 + 0.15)
+    "TC4M_down":
+      tensile_strength_mpa: 0.0989
+      young_modulus_gpa: 0.0879
+      fatigue_limit_mpa: 0.0769
+      elongation_percent: 0.0440
+      poissons_ratio: 0.0330
+      impact_toughness_jcm2: 0.0550
+      breaking_stress_mpa: 0.0769
+      flexural_strength_mpa: 0.0769
+      density: 0.0879
+      torsional_strength_mpa: 0.0549
+      thermal_resistance_c: 0.1758
+      thermal_conductivity_wt_mK: 0.1319
+
+    # TC4M/swap: Термонагруженное звено, умеренный акцент (thermal 0.20 + 0.15)
+    "TC4M_swap":
+      tensile_strength_mpa: 0.0900
+      young_modulus_gpa: 0.0800
+      fatigue_limit_mpa: 0.0700
+      elongation_percent: 0.0400
+      poissons_ratio: 0.0300
+      impact_toughness_jcm2: 0.0500
+      breaking_stress_mpa: 0.0700
+      flexural_strength_mpa: 0.0700
+      density: 0.1000
+      torsional_strength_mpa: 0.0500
+      thermal_resistance_c: 0.1500
+      thermal_conductivity_wt_mK: 0.2000
+
+    # TC4M/noise1: Термонагруженное звено, умеренный акцент (thermal 0.20 + 0.15)
+    "TC4M_noise1":
+      tensile_strength_mpa: 0.0974
+      young_modulus_gpa: 0.0713
+      fatigue_limit_mpa: 0.0678
+      elongation_percent: 0.0381
+      poissons_ratio: 0.0334
+      impact_toughness_jcm2: 0.0547
+      breaking_stress_mpa: 0.0813
+      flexural_strength_mpa: 0.0637
+      density: 0.1014
+      torsional_strength_mpa: 0.0446
+      thermal_resistance_c: 0.1902
+      thermal_conductivity_wt_mK: 0.1561
+
+    # TC4M/noise2: Термонагруженное звено, умеренный акцент (thermal 0.20 + 0.15)
+    "TC4M_noise2":
+      tensile_strength_mpa: 0.0800
+      young_modulus_gpa: 0.0754
+      fatigue_limit_mpa: 0.0757
+      elongation_percent: 0.0420
+      poissons_ratio: 0.0285
+      impact_toughness_jcm2: 0.0532
+      breaking_stress_mpa: 0.0792
+      flexural_strength_mpa: 0.0617
+      density: 0.1130
+      torsional_strength_mpa: 0.0548
+      thermal_resistance_c: 0.1972
+      thermal_conductivity_wt_mK: 0.1393
+
+    # TC4M/noise3: Термонагруженное звено, умеренный акцент (thermal 0.20 + 0.15)
+    "TC4M_noise3":
+      tensile_strength_mpa: 0.1009
+      young_modulus_gpa: 0.0750
+      fatigue_limit_mpa: 0.0606
+      elongation_percent: 0.0347
+      poissons_ratio: 0.0326
+      impact_toughness_jcm2: 0.0508
+      breaking_stress_mpa: 0.0754
+      flexural_strength_mpa: 0.0738
+      density: 0.0997
+      torsional_strength_mpa: 0.0563
+      thermal_resistance_c: 0.1900
+      thermal_conductivity_wt_mK: 0.1502
+
+usable_as_links_threaded_bushings:
+  requirements:
+    tensile_strength_mpa: max
+    young_modulus_gpa: max
+    fatigue_limit_mpa: max
+    elongation_percent: max
+    poissons_ratio: min
+    impact_toughness_jcm2: max
+    breaking_stress_mpa: max
+    flexural_strength_mpa: max
+    density: min
+    torsional_strength_mpa: max
+    thermal_resistance_c: max
+    thermal_conductivity_wt_mK: min
+  constraints: # Жесткие требования (фильтрация неподходящих материалов)
+    tensile_strength_mpa: { min: 300 }  # Прочность резьбы и затяжки: ниже порога риск среза витков и разрушения под преднатягом болта
+    density: { max: 7900 }  # Ограничение по массе: отсекает медь, латуни и бронзы (>=8400), пропуская стали (до 7850), чугуны, титан и алюминий
+    young_modulus_gpa: { min: 65 }  # Исключает полимеры, эластомеры и магний (~45), но оставляет алюминиевые сплавы (6061 ~ 69 ГПа)
+    fatigue_limit_mpa: { min: 120 }  # Критично для циклических нагрузок и вибраций при старт-стоп движениях робота
+    elongation_percent: { min: 5 }  # Минимальная пластичность: защита резьбы от хрупкого скола и срыва витков
+    impact_toughness_jcm2: { min: 15 }  # Динамические нагрузки на втулку слабее, чем на концевой фланец, поэтому порог ниже
+    thermal_resistance_c: { min: 100 }  # Материал должен сохранять свойства минимум до 100 °C
+  # Тест-кейсы весов для проверки устойчивости TOPSIS, задача: usable_as_links_threaded_bushings
+  # Группы: EQ - нейтральная точка; BU1-BU4 - сценарии втулки;
+  # BU1M, BU3M - умеренные версии. Суффиксы: base, up, down, swap, noise1..N.
+  # Корреляцию Спирмена считать внутри группы (между вариантами одного сценария).
+  test_cases:
+    # EQ/base: Равные веса (нейтральная точка отсчёта)
+    "EQ_base":
+      tensile_strength_mpa: 0.0834
+      young_modulus_gpa: 0.0834
+      fatigue_limit_mpa: 0.0834
+      elongation_percent: 0.0834
+      poissons_ratio: 0.0833
+      impact_toughness_jcm2: 0.0833
+      breaking_stress_mpa: 0.0833
+      flexural_strength_mpa: 0.0833
+      density: 0.0833
+      torsional_strength_mpa: 0.0833
+      thermal_resistance_c: 0.0833
+      thermal_conductivity_wt_mK: 0.0833
+
+    # EQ/noise1: Равные веса (нейтральная точка отсчёта)
+    "EQ_noise1":
+      tensile_strength_mpa: 0.0897
+      young_modulus_gpa: 0.0739
+      fatigue_limit_mpa: 0.0803
+      elongation_percent: 0.0790
+      poissons_ratio: 0.0921
+      impact_toughness_jcm2: 0.0906
+      breaking_stress_mpa: 0.0961
+      flexural_strength_mpa: 0.0754
+      density: 0.0840
+      torsional_strength_mpa: 0.0739
+      thermal_resistance_c: 0.0788
+      thermal_conductivity_wt_mK: 0.0862
+
+    # EQ/noise2: Равные веса (нейтральная точка отсчёта)
+    "EQ_noise2":
+      tensile_strength_mpa: 0.0733
+      young_modulus_gpa: 0.0777
+      fatigue_limit_mpa: 0.0893
+      elongation_percent: 0.0866
+      poissons_ratio: 0.0782
+      impact_toughness_jcm2: 0.0876
+      breaking_stress_mpa: 0.0933
+      flexural_strength_mpa: 0.0727
+      density: 0.0932
+      torsional_strength_mpa: 0.0904
+      thermal_resistance_c: 0.0812
+      thermal_conductivity_wt_mK: 0.0765
+
+    # EQ/noise3: Равные веса (нейтральная точка отсчёта)
+    "EQ_noise3":
+      tensile_strength_mpa: 0.0927
+      young_modulus_gpa: 0.0775
+      fatigue_limit_mpa: 0.0716
+      elongation_percent: 0.0717
+      poissons_ratio: 0.0899
+      impact_toughness_jcm2: 0.0840
+      breaking_stress_mpa: 0.0890
+      flexural_strength_mpa: 0.0871
+      density: 0.0823
+      torsional_strength_mpa: 0.0930
+      thermal_resistance_c: 0.0785
+      thermal_conductivity_wt_mK: 0.0827
+
+    # BU1/base: Втулка: прочность резьбы и затяжки (tensile 0.20, breaking 0.14, torsional 0.14)
+    "BU1_base":
+      tensile_strength_mpa: 0.2000
+      young_modulus_gpa: 0.1000
+      fatigue_limit_mpa: 0.1200
+      elongation_percent: 0.0400
+      poissons_ratio: 0.0100
+      impact_toughness_jcm2: 0.0600
+      breaking_stress_mpa: 0.1400
+      flexural_strength_mpa: 0.0500
+      density: 0.0800
+      torsional_strength_mpa: 0.1400
+      thermal_resistance_c: 0.0300
+      thermal_conductivity_wt_mK: 0.0300
+
+    # BU1/up: Втулка: прочность резьбы и затяжки (tensile 0.20, breaking 0.14, torsional 0.14)
+    "BU1_up":
+      tensile_strength_mpa: 0.2190
+      young_modulus_gpa: 0.0912
+      fatigue_limit_mpa: 0.1095
+      elongation_percent: 0.0365
+      poissons_ratio: 0.0091
+      impact_toughness_jcm2: 0.0547
+      breaking_stress_mpa: 0.1533
+      flexural_strength_mpa: 0.0456
+      density: 0.0730
+      torsional_strength_mpa: 0.1533
+      thermal_resistance_c: 0.0274
+      thermal_conductivity_wt_mK: 0.0274
+
+    # BU1/down: Втулка: прочность резьбы и затяжки (tensile 0.20, breaking 0.14, torsional 0.14)
+    "BU1_down":
+      tensile_strength_mpa: 0.1770
+      young_modulus_gpa: 0.1106
+      fatigue_limit_mpa: 0.1327
+      elongation_percent: 0.0442
+      poissons_ratio: 0.0111
+      impact_toughness_jcm2: 0.0664
+      breaking_stress_mpa: 0.1239
+      flexural_strength_mpa: 0.0553
+      density: 0.0885
+      torsional_strength_mpa: 0.1239
+      thermal_resistance_c: 0.0332
+      thermal_conductivity_wt_mK: 0.0332
+
+    # BU1/swap: Втулка: прочность резьбы и затяжки (tensile 0.20, breaking 0.14, torsional 0.14)
+    "BU1_swap":
+      tensile_strength_mpa: 0.1400
+      young_modulus_gpa: 0.1000
+      fatigue_limit_mpa: 0.1200
+      elongation_percent: 0.0400
+      poissons_ratio: 0.0100
+      impact_toughness_jcm2: 0.0600
+      breaking_stress_mpa: 0.2000
+      flexural_strength_mpa: 0.0500
+      density: 0.0800
+      torsional_strength_mpa: 0.1400
+      thermal_resistance_c: 0.0300
+      thermal_conductivity_wt_mK: 0.0300
+
+    # BU1/noise1: Втулка: прочность резьбы и затяжки (tensile 0.20, breaking 0.14, torsional 0.14)
+    "BU1_noise1":
+      tensile_strength_mpa: 0.2142
+      young_modulus_gpa: 0.0882
+      fatigue_limit_mpa: 0.1150
+      elongation_percent: 0.0377
+      poissons_ratio: 0.0110
+      impact_toughness_jcm2: 0.0650
+      breaking_stress_mpa: 0.1609
+      flexural_strength_mpa: 0.0450
+      density: 0.0803
+      torsional_strength_mpa: 0.1236
+      thermal_resistance_c: 0.0282
+      thermal_conductivity_wt_mK: 0.0309
+
+    # BU1/noise2: Втулка: прочность резьбы и затяжки (tensile 0.20, breaking 0.14, torsional 0.14)
+    "BU1_noise2":
+      tensile_strength_mpa: 0.1740
+      young_modulus_gpa: 0.0922
+      fatigue_limit_mpa: 0.1272
+      elongation_percent: 0.0411
+      poissons_ratio: 0.0093
+      impact_toughness_jcm2: 0.0625
+      breaking_stress_mpa: 0.1552
+      flexural_strength_mpa: 0.0432
+      density: 0.0886
+      torsional_strength_mpa: 0.1504
+      thermal_resistance_c: 0.0290
+      thermal_conductivity_wt_mK: 0.0273
+
+    # BU1/noise3: Втулка: прочность резьбы и затяжки (tensile 0.20, breaking 0.14, torsional 0.14)
+    "BU1_noise3":
+      tensile_strength_mpa: 0.2182
+      young_modulus_gpa: 0.0912
+      fatigue_limit_mpa: 0.1011
+      elongation_percent: 0.0337
+      poissons_ratio: 0.0106
+      impact_toughness_jcm2: 0.0593
+      breaking_stress_mpa: 0.1467
+      flexural_strength_mpa: 0.0513
+      density: 0.0776
+      torsional_strength_mpa: 0.1534
+      thermal_resistance_c: 0.0277
+      thermal_conductivity_wt_mK: 0.0292
+
+    # BU2/base: Втулка: усталость при вибрациях и циклах (fatigue 0.25)
+    "BU2_base":
+      tensile_strength_mpa: 0.1400
+      young_modulus_gpa: 0.1000
+      fatigue_limit_mpa: 0.2500
+      elongation_percent: 0.0600
+      poissons_ratio: 0.0100
+      impact_toughness_jcm2: 0.0800
+      breaking_stress_mpa: 0.0800
+      flexural_strength_mpa: 0.0500
+      density: 0.0800
+      torsional_strength_mpa: 0.1000
+      thermal_resistance_c: 0.0300
+      thermal_conductivity_wt_mK: 0.0200
+
+    # BU2/up: Втулка: усталость при вибрациях и циклах (fatigue 0.25)
+    "BU2_up":
+      tensile_strength_mpa: 0.1530
+      young_modulus_gpa: 0.1093
+      fatigue_limit_mpa: 0.2732
+      elongation_percent: 0.0546
+      poissons_ratio: 0.0091
+      impact_toughness_jcm2: 0.0729
+      breaking_stress_mpa: 0.0729
+      flexural_strength_mpa: 0.0455
+      density: 0.0729
+      torsional_strength_mpa: 0.0911
+      thermal_resistance_c: 0.0273
+      thermal_conductivity_wt_mK: 0.0182
+
+    # BU2/down: Втулка: усталость при вибрациях и циклах (fatigue 0.25)
+    "BU2_down":
+      tensile_strength_mpa: 0.1242
+      young_modulus_gpa: 0.0887
+      fatigue_limit_mpa: 0.2217
+      elongation_percent: 0.0665
+      poissons_ratio: 0.0111
+      impact_toughness_jcm2: 0.0887
+      breaking_stress_mpa: 0.0887
+      flexural_strength_mpa: 0.0554
+      density: 0.0887
+      torsional_strength_mpa: 0.1109
+      thermal_resistance_c: 0.0332
+      thermal_conductivity_wt_mK: 0.0222
+
+    # BU2/swap: Втулка: усталость при вибрациях и циклах (fatigue 0.25)
+    "BU2_swap":
+      tensile_strength_mpa: 0.2500
+      young_modulus_gpa: 0.1000
+      fatigue_limit_mpa: 0.1400
+      elongation_percent: 0.0600
+      poissons_ratio: 0.0100
+      impact_toughness_jcm2: 0.0800
+      breaking_stress_mpa: 0.0800
+      flexural_strength_mpa: 0.0500
+      density: 0.0800
+      torsional_strength_mpa: 0.1000
+      thermal_resistance_c: 0.0300
+      thermal_conductivity_wt_mK: 0.0200
+
+    # BU2/noise1: Втулка: усталость при вибрациях и циклах (fatigue 0.25)
+    "BU2_noise1":
+      tensile_strength_mpa: 0.1520
+      young_modulus_gpa: 0.0894
+      fatigue_limit_mpa: 0.2430
+      elongation_percent: 0.0573
+      poissons_ratio: 0.0112
+      impact_toughness_jcm2: 0.0878
+      breaking_stress_mpa: 0.0932
+      flexural_strength_mpa: 0.0457
+      density: 0.0814
+      torsional_strength_mpa: 0.0895
+      thermal_resistance_c: 0.0286
+      thermal_conductivity_wt_mK: 0.0209
+
+    # BU2/noise2: Втулка: усталость при вибрациях и циклах (fatigue 0.25)
+    "BU2_noise2":
+      tensile_strength_mpa: 0.1208
+      young_modulus_gpa: 0.0915
+      fatigue_limit_mpa: 0.2628
+      elongation_percent: 0.0612
+      poissons_ratio: 0.0092
+      impact_toughness_jcm2: 0.0826
+      breaking_stress_mpa: 0.0879
+      flexural_strength_mpa: 0.0428
+      density: 0.0879
+      torsional_strength_mpa: 0.1066
+      thermal_resistance_c: 0.0287
+      thermal_conductivity_wt_mK: 0.0180
+
+    # BU2/noise3: Втулка: усталость при вибрациях и циклах (fatigue 0.25)
+    "BU2_noise3":
+      tensile_strength_mpa: 0.1584
+      young_modulus_gpa: 0.0946
+      fatigue_limit_mpa: 0.2183
+      elongation_percent: 0.0525
+      poissons_ratio: 0.0110
+      impact_toughness_jcm2: 0.0821
+      breaking_stress_mpa: 0.0869
+      flexural_strength_mpa: 0.0532
+      density: 0.0804
+      torsional_strength_mpa: 0.1136
+      thermal_resistance_c: 0.0288
+      thermal_conductivity_wt_mK: 0.0202
+
+    # BU3/base: Втулка: лёгкая (density 0.28)
+    "BU3_base":
+      tensile_strength_mpa: 0.1400
+      young_modulus_gpa: 0.1200
+      fatigue_limit_mpa: 0.1000
+      elongation_percent: 0.0300
+      poissons_ratio: 0.0100
+      impact_toughness_jcm2: 0.0400
+      breaking_stress_mpa: 0.0800
+      flexural_strength_mpa: 0.0500
+      density: 0.2800
+      torsional_strength_mpa: 0.0800
+      thermal_resistance_c: 0.0400
+      thermal_conductivity_wt_mK: 0.0300
+
+    # BU3/up: Втулка: лёгкая (density 0.28)
+    "BU3_up":
+      tensile_strength_mpa: 0.1516
+      young_modulus_gpa: 0.1300
+      fatigue_limit_mpa: 0.0903
+      elongation_percent: 0.0271
+      poissons_ratio: 0.0090
+      impact_toughness_jcm2: 0.0361
+      breaking_stress_mpa: 0.0722
+      flexural_strength_mpa: 0.0451
+      density: 0.3032
+      torsional_strength_mpa: 0.0722
+      thermal_resistance_c: 0.0361
+      thermal_conductivity_wt_mK: 0.0271
+
+    # BU3/down: Втулка: лёгкая (density 0.28)
+    "BU3_down":
+      tensile_strength_mpa: 0.1256
+      young_modulus_gpa: 0.1076
+      fatigue_limit_mpa: 0.1121
+      elongation_percent: 0.0336
+      poissons_ratio: 0.0112
+      impact_toughness_jcm2: 0.0449
+      breaking_stress_mpa: 0.0897
+      flexural_strength_mpa: 0.0561
+      density: 0.2511
+      torsional_strength_mpa: 0.0897
+      thermal_resistance_c: 0.0448
+      thermal_conductivity_wt_mK: 0.0336
+
+    # BU3/swap: Втулка: лёгкая (density 0.28)
+    "BU3_swap":
+      tensile_strength_mpa: 0.2800
+      young_modulus_gpa: 0.1200
+      fatigue_limit_mpa: 0.1000
+      elongation_percent: 0.0300
+      poissons_ratio: 0.0100
+      impact_toughness_jcm2: 0.0400
+      breaking_stress_mpa: 0.0800
+      flexural_strength_mpa: 0.0500
+      density: 0.1400
+      torsional_strength_mpa: 0.0800
+      thermal_resistance_c: 0.0400
+      thermal_conductivity_wt_mK: 0.0300
+
+    # BU3/noise1: Втулка: лёгкая (density 0.28)
+    "BU3_noise1":
+      tensile_strength_mpa: 0.1512
+      young_modulus_gpa: 0.1067
+      fatigue_limit_mpa: 0.0967
+      elongation_percent: 0.0285
+      poissons_ratio: 0.0111
+      impact_toughness_jcm2: 0.0437
+      breaking_stress_mpa: 0.0927
+      flexural_strength_mpa: 0.0454
+      density: 0.2835
+      torsional_strength_mpa: 0.0713
+      thermal_resistance_c: 0.0380
+      thermal_conductivity_wt_mK: 0.0312
+
+    # BU3/noise2: Втулка: лёгкая (density 0.28)
+    "BU3_noise2":
+      tensile_strength_mpa: 0.1201
+      young_modulus_gpa: 0.1092
+      fatigue_limit_mpa: 0.1045
+      elongation_percent: 0.0304
+      poissons_ratio: 0.0092
+      impact_toughness_jcm2: 0.0411
+      breaking_stress_mpa: 0.0874
+      flexural_strength_mpa: 0.0426
+      density: 0.3057
+      torsional_strength_mpa: 0.0848
+      thermal_resistance_c: 0.0381
+      thermal_conductivity_wt_mK: 0.0269
+
+    # BU3/noise3: Втулка: лёгкая (density 0.28)
+    "BU3_noise3":
+      tensile_strength_mpa: 0.1555
+      young_modulus_gpa: 0.1114
+      fatigue_limit_mpa: 0.0857
+      elongation_percent: 0.0258
+      poissons_ratio: 0.0108
+      impact_toughness_jcm2: 0.0403
+      breaking_stress_mpa: 0.0853
+      flexural_strength_mpa: 0.0522
+      density: 0.2764
+      torsional_strength_mpa: 0.0892
+      thermal_resistance_c: 0.0376
+      thermal_conductivity_wt_mK: 0.0298
+
+    # BU4/base: Втулка: термонагруженная (thermal 0.22 + 0.12)
+    "BU4_base":
+      tensile_strength_mpa: 0.1200
+      young_modulus_gpa: 0.0800
+      fatigue_limit_mpa: 0.0800
+      elongation_percent: 0.0400
+      poissons_ratio: 0.0200
+      impact_toughness_jcm2: 0.0500
+      breaking_stress_mpa: 0.0800
+      flexural_strength_mpa: 0.0500
+      density: 0.0600
+      torsional_strength_mpa: 0.0800
+      thermal_resistance_c: 0.2200
+      thermal_conductivity_wt_mK: 0.1200
+
+    # BU4/up: Втулка: термонагруженная (thermal 0.22 + 0.12)
+    "BU4_up":
+      tensile_strength_mpa: 0.1319
+      young_modulus_gpa: 0.0732
+      fatigue_limit_mpa: 0.0733
+      elongation_percent: 0.0366
+      poissons_ratio: 0.0183
+      impact_toughness_jcm2: 0.0458
+      breaking_stress_mpa: 0.0733
+      flexural_strength_mpa: 0.0458
+      density: 0.0549
+      torsional_strength_mpa: 0.0733
+      thermal_resistance_c: 0.2417
+      thermal_conductivity_wt_mK: 0.1319
+
+    # BU4/down: Втулка: термонагруженная (thermal 0.22 + 0.12)
+    "BU4_down":
+      tensile_strength_mpa: 0.1057
+      young_modulus_gpa: 0.0881
+      fatigue_limit_mpa: 0.0881
+      elongation_percent: 0.0441
+      poissons_ratio: 0.0220
+      impact_toughness_jcm2: 0.0551
+      breaking_stress_mpa: 0.0881
+      flexural_strength_mpa: 0.0551
+      density: 0.0661
+      torsional_strength_mpa: 0.0881
+      thermal_resistance_c: 0.1938
+      thermal_conductivity_wt_mK: 0.1057
+
+    # BU4/swap: Втулка: термонагруженная (thermal 0.22 + 0.12)
+    "BU4_swap":
+      tensile_strength_mpa: 0.2200
+      young_modulus_gpa: 0.0800
+      fatigue_limit_mpa: 0.0800
+      elongation_percent: 0.0400
+      poissons_ratio: 0.0200
+      impact_toughness_jcm2: 0.0500
+      breaking_stress_mpa: 0.0800
+      flexural_strength_mpa: 0.0500
+      density: 0.0600
+      torsional_strength_mpa: 0.0800
+      thermal_resistance_c: 0.1200
+      thermal_conductivity_wt_mK: 0.1200
+
+    # BU4/noise1: Втулка: термонагруженная (thermal 0.22 + 0.12)
+    "BU4_noise1":
+      tensile_strength_mpa: 0.1301
+      young_modulus_gpa: 0.0714
+      fatigue_limit_mpa: 0.0776
+      elongation_percent: 0.0381
+      poissons_ratio: 0.0223
+      impact_toughness_jcm2: 0.0548
+      breaking_stress_mpa: 0.0930
+      flexural_strength_mpa: 0.0456
+      density: 0.0610
+      torsional_strength_mpa: 0.0715
+      thermal_resistance_c: 0.2096
+      thermal_conductivity_wt_mK: 0.1250
+
+    # BU4/noise2: Втулка: термонагруженная (thermal 0.22 + 0.12)
+    "BU4_noise2":
+      tensile_strength_mpa: 0.1065
+      young_modulus_gpa: 0.0753
+      fatigue_limit_mpa: 0.0865
+      elongation_percent: 0.0419
+      poissons_ratio: 0.0189
+      impact_toughness_jcm2: 0.0531
+      breaking_stress_mpa: 0.0904
+      flexural_strength_mpa: 0.0441
+      density: 0.0677
+      torsional_strength_mpa: 0.0877
+      thermal_resistance_c: 0.2166
+      thermal_conductivity_wt_mK: 0.1113
+
+    # BU4/noise3: Втулка: термонагруженная (thermal 0.22 + 0.12)
+    "BU4_noise3":
+      tensile_strength_mpa: 0.1340
+      young_modulus_gpa: 0.0747
+      fatigue_limit_mpa: 0.0690
+      elongation_percent: 0.0345
+      poissons_ratio: 0.0217
+      impact_toughness_jcm2: 0.0506
+      breaking_stress_mpa: 0.0858
+      flexural_strength_mpa: 0.0525
+      density: 0.0596
+      torsional_strength_mpa: 0.0897
+      thermal_resistance_c: 0.2082
+      thermal_conductivity_wt_mK: 0.1197
+
+    # BU1M/base: Втулка: умеренный акцент на прочность резьбы (tensile 0.16)
+    "BU1M_base":
+      tensile_strength_mpa: 0.1600
+      young_modulus_gpa: 0.1000
+      fatigue_limit_mpa: 0.1100
+      elongation_percent: 0.0500
+      poissons_ratio: 0.0300
+      impact_toughness_jcm2: 0.0700
+      breaking_stress_mpa: 0.1100
+      flexural_strength_mpa: 0.0700
+      density: 0.0900
+      torsional_strength_mpa: 0.1100
+      thermal_resistance_c: 0.0500
+      thermal_conductivity_wt_mK: 0.0500
+
+    # BU1M/up: Втулка: умеренный акцент на прочность резьбы (tensile 0.16)
+    "BU1M_up":
+      tensile_strength_mpa: 0.1784
+      young_modulus_gpa: 0.0929
+      fatigue_limit_mpa: 0.1227
+      elongation_percent: 0.0465
+      poissons_ratio: 0.0279
+      impact_toughness_jcm2: 0.0650
+      breaking_stress_mpa: 0.1227
+      flexural_strength_mpa: 0.0651
+      density: 0.0836
+      torsional_strength_mpa: 0.1022
+      thermal_resistance_c: 0.0465
+      thermal_conductivity_wt_mK: 0.0465
+
+    # BU1M/down: Втулка: умеренный акцент на прочность резьбы (tensile 0.16)
+    "BU1M_down":
+      tensile_strength_mpa: 0.1385
+      young_modulus_gpa: 0.1082
+      fatigue_limit_mpa: 0.0952
+      elongation_percent: 0.0541
+      poissons_ratio: 0.0325
+      impact_toughness_jcm2: 0.0758
+      breaking_stress_mpa: 0.0952
+      flexural_strength_mpa: 0.0758
+      density: 0.0974
+      torsional_strength_mpa: 0.1191
+      thermal_resistance_c: 0.0541
+      thermal_conductivity_wt_mK: 0.0541
+
+    # BU1M/swap: Втулка: умеренный акцент на прочность резьбы (tensile 0.16)
+    "BU1M_swap":
+      tensile_strength_mpa: 0.1100
+      young_modulus_gpa: 0.1000
+      fatigue_limit_mpa: 0.1600
+      elongation_percent: 0.0500
+      poissons_ratio: 0.0300
+      impact_toughness_jcm2: 0.0700
+      breaking_stress_mpa: 0.1100
+      flexural_strength_mpa: 0.0700
+      density: 0.0900
+      torsional_strength_mpa: 0.1100
+      thermal_resistance_c: 0.0500
+      thermal_conductivity_wt_mK: 0.0500
+
+    # BU1M/noise1: Втулка: умеренный акцент на прочность резьбы (tensile 0.16)
+    "BU1M_noise1":
+      tensile_strength_mpa: 0.1720
+      young_modulus_gpa: 0.0885
+      fatigue_limit_mpa: 0.1058
+      elongation_percent: 0.0473
+      poissons_ratio: 0.0331
+      impact_toughness_jcm2: 0.0761
+      breaking_stress_mpa: 0.1268
+      flexural_strength_mpa: 0.0633
+      density: 0.0907
+      torsional_strength_mpa: 0.0975
+      thermal_resistance_c: 0.0472
+      thermal_conductivity_wt_mK: 0.0517
+
+    # BU1M/noise2: Втулка: умеренный акцент на прочность резьбы (tensile 0.16)
+    "BU1M_noise2":
+      tensile_strength_mpa: 0.1400
+      young_modulus_gpa: 0.0928
+      fatigue_limit_mpa: 0.1173
+      elongation_percent: 0.0517
+      poissons_ratio: 0.0281
+      impact_toughness_jcm2: 0.0733
+      breaking_stress_mpa: 0.1226
+      flexural_strength_mpa: 0.0608
+      density: 0.1002
+      torsional_strength_mpa: 0.1189
+      thermal_resistance_c: 0.0486
+      thermal_conductivity_wt_mK: 0.0457
+
+    # BU1M/noise3: Втулка: умеренный акцент на прочность резьбы (tensile 0.16)
+    "BU1M_noise3":
+      tensile_strength_mpa: 0.1761
+      young_modulus_gpa: 0.0920
+      fatigue_limit_mpa: 0.0934
+      elongation_percent: 0.0425
+      poissons_ratio: 0.0321
+      impact_toughness_jcm2: 0.0699
+      breaking_stress_mpa: 0.1163
+      flexural_strength_mpa: 0.0724
+      density: 0.0880
+      torsional_strength_mpa: 0.1216
+      thermal_resistance_c: 0.0466
+      thermal_conductivity_wt_mK: 0.0491
+
+    # BU3M/base: Втулка: умеренный акцент на лёгкость (density 0.18)
+    "BU3M_base":
+      tensile_strength_mpa: 0.1300
+      young_modulus_gpa: 0.1100
+      fatigue_limit_mpa: 0.1000
+      elongation_percent: 0.0500
+      poissons_ratio: 0.0300
+      impact_toughness_jcm2: 0.0600
+      breaking_stress_mpa: 0.0900
+      flexural_strength_mpa: 0.0700
+      density: 0.1800
+      torsional_strength_mpa: 0.0900
+      thermal_resistance_c: 0.0500
+      thermal_conductivity_wt_mK: 0.0400
+
+    # BU3M/up: Втулка: умеренный акцент на лёгкость (density 0.18)
+    "BU3M_up":
+      tensile_strength_mpa: 0.1439
+      young_modulus_gpa: 0.1218
+      fatigue_limit_mpa: 0.0923
+      elongation_percent: 0.0461
+      poissons_ratio: 0.0277
+      impact_toughness_jcm2: 0.0553
+      breaking_stress_mpa: 0.0830
+      flexural_strength_mpa: 0.0646
+      density: 0.1993
+      torsional_strength_mpa: 0.0830
+      thermal_resistance_c: 0.0461
+      thermal_conductivity_wt_mK: 0.0369
+
+    # BU3M/down: Втулка: умеренный акцент на лёгкость (density 0.18)
+    "BU3M_down":
+      tensile_strength_mpa: 0.1135
+      young_modulus_gpa: 0.0961
+      fatigue_limit_mpa: 0.1092
+      elongation_percent: 0.0546
+      poissons_ratio: 0.0327
+      impact_toughness_jcm2: 0.0655
+      breaking_stress_mpa: 0.0982
+      flexural_strength_mpa: 0.0764
+      density: 0.1572
+      torsional_strength_mpa: 0.0983
+      thermal_resistance_c: 0.0546
+      thermal_conductivity_wt_mK: 0.0437
+
+    # BU3M/swap: Втулка: умеренный акцент на лёгкость (density 0.18)
+    "BU3M_swap":
+      tensile_strength_mpa: 0.1800
+      young_modulus_gpa: 0.1100
+      fatigue_limit_mpa: 0.1000
+      elongation_percent: 0.0500
+      poissons_ratio: 0.0300
+      impact_toughness_jcm2: 0.0600
+      breaking_stress_mpa: 0.0900
+      flexural_strength_mpa: 0.0700
+      density: 0.1300
+      torsional_strength_mpa: 0.0900
+      thermal_resistance_c: 0.0500
+      thermal_conductivity_wt_mK: 0.0400
+
+    # BU3M/noise1: Втулка: умеренный акцент на лёгкость (density 0.18)
+    "BU3M_noise1":
+      tensile_strength_mpa: 0.1404
+      young_modulus_gpa: 0.0977
+      fatigue_limit_mpa: 0.0966
+      elongation_percent: 0.0475
+      poissons_ratio: 0.0333
+      impact_toughness_jcm2: 0.0655
+      breaking_stress_mpa: 0.1042
+      flexural_strength_mpa: 0.0636
+      density: 0.1822
+      torsional_strength_mpa: 0.0801
+      thermal_resistance_c: 0.0474
+      thermal_conductivity_wt_mK: 0.0415
+
+    # BU3M/noise2: Втулка: умеренный акцент на лёгкость (density 0.18)
+    "BU3M_noise2":
+      tensile_strength_mpa: 0.1127
+      young_modulus_gpa: 0.1012
+      fatigue_limit_mpa: 0.1056
+      elongation_percent: 0.0512
+      poissons_ratio: 0.0278
+      impact_toughness_jcm2: 0.0623
+      breaking_stress_mpa: 0.0994
+      flexural_strength_mpa: 0.0603
+      density: 0.1987
+      torsional_strength_mpa: 0.0964
+      thermal_resistance_c: 0.0481
+      thermal_conductivity_wt_mK: 0.0363
+
+    # BU3M/noise3: Втулка: умеренный акцент на лёгкость (density 0.18)
+    "BU3M_noise3":
+      tensile_strength_mpa: 0.1441
+      young_modulus_gpa: 0.1020
+      fatigue_limit_mpa: 0.0856
+      elongation_percent: 0.0428
+      poissons_ratio: 0.0323
+      impact_toughness_jcm2: 0.0603
+      breaking_stress_mpa: 0.0958
+      flexural_strength_mpa: 0.0729
+      density: 0.1774
+      torsional_strength_mpa: 0.1002
+      thermal_resistance_c: 0.0470
+      thermal_conductivity_wt_mK: 0.0396

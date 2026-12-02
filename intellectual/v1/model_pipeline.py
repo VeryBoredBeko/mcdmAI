@@ -28,7 +28,7 @@ from sklearn.metrics import (
     confusion_matrix, f1_score, fbeta_score, precision_score,
     recall_score, roc_auc_score,
 )
-from sklearn.model_selection import RepeatedStratifiedKFold
+from sklearn.model_selection import RepeatedStratifiedKFold, train_test_split
 
 LABELS = ["Не подходит (0)", "Подходит (1)"]
 
@@ -191,16 +191,20 @@ class ModelPipeline:
     # ---------- полный цикл обучения ----------
     def train(self, plot: bool = True):
         X, y = self.load_data()
-        self.cross_validate(X, y)
+
+        X_tr, X_te, y_tr, y_te = train_test_split(
+            X, y, test_size=0.25, stratify=y, random_state=42)
+
+        self.cross_validate(X_tr, y_tr)
         if plot:
-            self.plot_confusion(y, (self.oof_probs >= 0.5).astype(int),
+            self.plot_confusion(y_tr, (self.oof_probs >= 0.5).astype(int),
                                 title="Матрица ошибок (OOF, порог 0.5)")
-        self.optimize_threshold(y)
+        self.optimize_threshold(y_tr)
         if plot:
             self.plot_confusion(
-                y, (self.oof_probs >= self.threshold).astype(int),
+                y_tr, (self.oof_probs >= self.threshold).astype(int),
                 title=f"Матрица ошибок (OOF, порог {self.threshold:.2f})")
-        self.fit_final(X, y)
+        self.fit_final(X_tr, y_tr)
         self.save()
         return self
 
@@ -319,7 +323,12 @@ def main():
     if args.mode in ("evaluate", "explain", "all") and pipe.model is None:
         pipe.load()
     if args.mode in ("evaluate", "all"):
-        pipe.evaluate()
+        X, y = pipe.load_data()
+
+        X_tr, X_te, y_tr, y_te = train_test_split(
+            X, y, test_size=0.25, stratify=y, random_state=42)
+        pipe.evaluate(X_te, y_te)
+
     if args.mode in ("explain", "all"):
         X, _ = pipe.load_data()
         ShapAnalyzer(pipe).run(X, cfg.shap_indexes)
